@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
+import 'package:proniva/data/advanced_mode_data.dart';
 import 'package:proniva/data/beginner_mode_data.dart';
 import 'package:proniva/data/daily_challenges_data.dart';
 import 'package:proniva/data/fill_in_blank_data.dart';
@@ -8,6 +9,7 @@ import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
 import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
 import 'package:proniva/data/situation_conversations_data.dart';
+import 'package:proniva/screens/advanced_mode_screen.dart';
 import 'package:proniva/screens/beginner_mode_screen.dart';
 import 'package:proniva/screens/daily_practice_screen.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
@@ -1511,6 +1513,46 @@ void main() {
 
       await tester.ensureVisible(find.text('Awesome!'));
       expect(find.text('Awesome!'), findsOneWidget);
+    });
+
+    testWidgets(
+        'AdvancedModeScreen renders complex sentences, challenging exercises, and grammar activity',
+        (tester) async {
+      expect(kAdvancedLessons.length, 4);
+      expect(kAdvancedExercises.length, 3);
+      expect(kAdvancedGrammarActivities.length, 2);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: AdvancedModeScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Advanced Learning Mode'), findsOneWidget);
+      expect(find.text('Complex Sentence Breakdowns'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Challenging Exercises'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Challenging Exercises'), findsOneWidget);
+
+      final ex1Choice = find.widgetWithText(
+        ChoiceChip,
+        kAdvancedExercises.first.options[1],
+      );
+      await tester.scrollUntilVisible(
+        ex1Choice,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(ex1Choice);
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Sharp grammar!'));
+      expect(find.text('Sharp grammar!'), findsOneWidget);
     });
   });
 }

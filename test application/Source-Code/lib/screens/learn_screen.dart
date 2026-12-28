@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/pronoun_topic.dart';
 import '../state/app_state.dart';
 import '../widgets/topic_card.dart';
+import 'advanced_mode_screen.dart';
 import 'beginner_mode_screen.dart';
 import 'beginner_tutorial_screen.dart';
 import 'conversations_screen.dart';
@@ -187,6 +188,50 @@ class _LearnScreenState extends State<LearnScreen> {
                     const Icon(
                       Icons.chevron_right_rounded,
                       color: Color(0xFF7C3AED),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Material(
+            color: const Color(0xFF312E81).withAlpha(24),
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const AdvancedModeScreen(),
+                  ),
+                );
+              },
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.psychology_rounded,
+                      color: Color(0xFF312E81),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Advanced Learning Mode (Complex Clauses)',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: const Color(0xFF312E81),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFF312E81),
                     ),
                   ],
                 ),
