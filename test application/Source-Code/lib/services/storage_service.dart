@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../models/app_settings.dart';
+import '../models/auth_user.dart';
 import '../models/game_score.dart';
 import '../models/practice_attempt.dart';
 
@@ -28,6 +29,14 @@ abstract class StorageService {
 
   Future<void> saveCompletedConversations(List<String> conversationIds);
 
+  Future<List<AuthUser>> loadUsers();
+
+  Future<void> saveUsers(List<AuthUser> users);
+
+  Future<String?> loadCurrentUserEmail();
+
+  Future<void> saveCurrentUserEmail(String? email);
+
   Future<void> clearAttempts();
 }
 
@@ -38,6 +47,8 @@ class SharedPreferencesStorageService implements StorageService {
   static const String dailyKey = 'proniva_daily_v1';
   static const String gameScoresKey = 'proniva_game_scores_v1';
   static const String conversationsKey = 'proniva_conversations_v1';
+  static const String usersKey = 'proniva_users_v1';
+  static const String currentUserEmailKey = 'proniva_current_user_email_v1';
 
   Future<SharedPreferences> _prefs() => SharedPreferences.getInstance();
 
@@ -165,6 +176,47 @@ class SharedPreferencesStorageService implements StorageService {
   }
 
   @override
+  Future<List<AuthUser>> loadUsers() async {
+    final prefs = await _prefs();
+    final raw = prefs.getString(usersKey);
+    if (raw == null || raw.isEmpty) return [];
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded
+          .whereType<Map<String, dynamic>>()
+          .map(AuthUser.fromJson)
+          .toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  Future<void> saveUsers(List<AuthUser> users) async {
+    final prefs = await _prefs();
+    final encoded = jsonEncode(users.map((u) => u.toJson()).toList());
+    await prefs.setString(usersKey, encoded);
+  }
+
+  @override
+  Future<String?> loadCurrentUserEmail() async {
+    final prefs = await _prefs();
+    return prefs.getString(currentUserEmailKey);
+  }
+
+  @override
+  Future<void> saveCurrentUserEmail(String? email) async {
+    final prefs = await _prefs();
+    if (email == null || email.isEmpty) {
+      await prefs.remove(currentUserEmailKey);
+    } else {
+      await prefs.setString(currentUserEmailKey, email);
+    }
+  }
+
+  @override
   Future<void> clearAttempts() async {
     final prefs = await _prefs();
     await prefs.remove(attemptsKey);
@@ -182,6 +234,8 @@ class InMemoryStorageService implements StorageService {
     Map<String, List<String>>? initialDailyCompletions,
     List<GameScoreRecord>? initialGameScores,
     List<String>? initialCompletedConversations,
+    List<AuthUser>? initialUsers,
+    String? initialCurrentUserEmail,
   })  : _attempts = List<PracticeAttempt>.from(initialAttempts ?? const []),
         _settings = initialSettings,
         _dailyCompletions = {
@@ -192,13 +246,17 @@ class InMemoryStorageService implements StorageService {
         },
         _gameScores = List<GameScoreRecord>.from(initialGameScores ?? const []),
         _completedConversations =
-            List<String>.from(initialCompletedConversations ?? const []);
+            List<String>.from(initialCompletedConversations ?? const []),
+        _users = List<AuthUser>.from(initialUsers ?? const []),
+        _currentUserEmail = initialCurrentUserEmail;
 
   List<PracticeAttempt> _attempts;
   AppSettings _settings;
   Map<String, List<String>> _dailyCompletions;
   List<GameScoreRecord> _gameScores;
   List<String> _completedConversations;
+  List<AuthUser> _users;
+  String? _currentUserEmail;
 
   @override
   Future<List<PracticeAttempt>> loadAttempts() async =>
@@ -251,6 +309,22 @@ class InMemoryStorageService implements StorageService {
   @override
   Future<void> saveCompletedConversations(List<String> conversationIds) async {
     _completedConversations = List<String>.from(conversationIds);
+  }
+
+  @override
+  Future<List<AuthUser>> loadUsers() async => List<AuthUser>.unmodifiable(_users);
+
+  @override
+  Future<void> saveUsers(List<AuthUser> users) async {
+    _users = List<AuthUser>.from(users);
+  }
+
+  @override
+  Future<String?> loadCurrentUserEmail() async => _currentUserEmail;
+
+  @override
+  Future<void> saveCurrentUserEmail(String? email) async {
+    _currentUserEmail = email;
   }
 
   @override

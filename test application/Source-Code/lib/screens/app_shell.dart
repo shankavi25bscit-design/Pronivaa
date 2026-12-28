@@ -95,6 +95,59 @@ class AppShell extends StatelessWidget {
                         appState.setLargeTextEnabled(value);
                       },
                     ),
+                    const Divider(height: 24),
+                    Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: theme.colorScheme.primaryContainer,
+                          child: Icon(
+                            appState.currentUser != null
+                                ? Icons.person_rounded
+                                : Icons.person_outline_rounded,
+                            color: theme.colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                appState.currentUser?.fullName ??
+                                    'Guest Session',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                appState.currentUser?.email ??
+                                    'Sign in to link your local profile',
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () {
+                            Navigator.of(sheetContext).pop();
+                            appState.logout();
+                          },
+                          icon: Icon(
+                            appState.currentUser != null
+                                ? Icons.logout_rounded
+                                : Icons.login_rounded,
+                            size: 18,
+                          ),
+                          label: Text(
+                            appState.currentUser != null
+                                ? 'Sign Out'
+                                : 'Sign In',
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),

@@ -5,12 +5,14 @@ import '../data/daily_exercises_data.dart';
 import '../data/pronoun_topics_data.dart';
 import '../models/achievement.dart';
 import '../models/app_settings.dart';
+import '../models/auth_user.dart';
 import '../models/conversation_lesson.dart';
 import '../models/daily_exercise.dart';
 import '../models/game_score.dart';
 import '../models/learning_recommendation.dart';
 import '../models/practice_attempt.dart';
 import '../models/pronoun_topic.dart';
+import '../services/auth_security.dart';
 import '../services/recommendation_engine.dart';
 import '../services/storage_service.dart';
 
@@ -34,6 +36,11 @@ class AppState extends ChangeNotifier {
   List<GameScoreRecord> _gameScores = [];
   Set<String> _completedConversations = {};
   AppSettings _settings = const AppSettings();
+  List<AuthUser> _users = [];
+  AuthUser? _currentUser;
+  bool _isGuestMode = false;
+  int _failedLoginAttempts = 0;
+  DateTime? _loginLockedUntil;
   bool _isInitialized = false;
 
   List<PronounTopic> get topics => List.unmodifiable(_topics);
@@ -51,6 +58,27 @@ class AppState extends ChangeNotifier {
   List<GameScoreRecord> get gameScores => List.unmodifiable(_gameScores);
 
   AppSettings get settings => _settings;
+
+  AuthUser? get currentUser => _currentUser;
+
+  bool get isGuestMode => _isGuestMode;
+
+  bool get isAuthenticatedOrGuest => _currentUser != null || _isGuestMode;
+
+  int get failedLoginAttempts => _failedLoginAttempts;
+
+  bool get isLoginLocked {
+    final until = _loginLockedUntil;
+    if (until == null) return false;
+    return DateTime.now().isBefore(until);
+  }
+
+  int get loginLockRemainingSeconds {
+    final until = _loginLockedUntil;
+    if (until == null) return 0;
+    final diff = until.difference(DateTime.now()).inSeconds;
+    return diff > 0 ? diff : 0;
+  }
 
   bool get isInitialized => _isInitialized;
 
@@ -73,6 +101,8 @@ class AppState extends ChangeNotifier {
       await _storage.loadGameScores(),
     );
     final loadedConversations = await _storage.loadCompletedConversations();
+    final loadedUsers = List<AuthUser>.of(await _storage.loadUsers());
+    final activeEmail = await _storage.loadCurrentUserEmail();
 
     loadedAttempts.sort((a, b) => b.completedAt.compareTo(a.completedAt));
     loadedScores.sort((a, b) => b.playedAt.compareTo(a.playedAt));
@@ -81,6 +111,15 @@ class AppState extends ChangeNotifier {
     _dailyCompletions = loadedDaily;
     _gameScores = loadedScores;
     _completedConversations = loadedConversations.toSet();
+    _users = loadedUsers;
+    if (activeEmail != null && activeEmail.isNotEmpty) {
+      for (final user in _users) {
+        if (user.email == activeEmail) {
+          _currentUser = user;
+          break;
+        }
+      }
+    }
     _isInitialized = true;
     notifyListeners();
   }
@@ -603,6 +642,122 @@ class AppState extends ChangeNotifier {
     if (_settings.hasCompletedTutorial) return;
     _settings = _settings.copyWith(hasCompletedTutorial: true);
     await _storage.saveSettings(_settings);
+    notifyListeners();
+  }
+
+  /// Registers a new local user with salted SHA-256 password hashing.
+  Future<AuthResult> registerUser({
+    required String fullName,
+    required String email,
+    required String password,
+  }) async {
+    final normalizedEmail = AuthSecurity.normalizeEmail(email);
+    final trimmedName = fullName.trim();
+
+    if (AuthSecurity.validateFullName(trimmedName) != null ||
+        AuthSecurity.validateEmail(normalizedEmail) != null ||
+        AuthSecurity.validateRegistrationPassword(password) != null) {
+      return const AuthResult(
+        success: false,
+        errorMessage: 'Please check all required fields and try again.',
+      );
+    }
+
+    final exists = _users.any((u) => u.email == normalizedEmail);
+    if (exists) {
+      return const AuthResult(
+        success: false,
+        errorMessage: 'An account with this email already exists.',
+      );
+    }
+
+    final salt = AuthSecurity.generateSalt();
+    final hash = AuthSecurity.hashPassword(password, salt);
+    final user = AuthUser(
+      id: 'user-${DateTime.now().microsecondsSinceEpoch}',
+      fullName: trimmedName,
+      email: normalizedEmail,
+      passwordHash: hash,
+      salt: salt,
+      createdAt: DateTime.now(),
+    );
+
+    _users = [..._users, user];
+    _currentUser = user;
+    _isGuestMode = false;
+    _failedLoginAttempts = 0;
+    _loginLockedUntil = null;
+    await _storage.saveUsers(_users);
+    await _storage.saveCurrentUserEmail(user.email);
+    notifyListeners();
+    return AuthResult(success: true, user: user);
+  }
+
+  /// Authenticates an existing local user with rate-limit lockout protection.
+  Future<AuthResult> loginUser({
+    required String email,
+    required String password,
+  }) async {
+    if (isLoginLocked) {
+      return AuthResult(
+        success: false,
+        errorMessage:
+            'Too many failed attempts. Try again in ${loginLockRemainingSeconds}s.',
+      );
+    }
+
+    final normalizedEmail = AuthSecurity.normalizeEmail(email);
+    AuthUser? matched;
+    for (final user in _users) {
+      if (user.email == normalizedEmail) {
+        matched = user;
+        break;
+      }
+    }
+
+    if (matched == null ||
+        !AuthSecurity.verifyPassword(
+          password,
+          matched.salt,
+          matched.passwordHash,
+        )) {
+      _failedLoginAttempts++;
+      if (_failedLoginAttempts >= 5) {
+        _loginLockedUntil = DateTime.now().add(const Duration(seconds: 30));
+        notifyListeners();
+        return const AuthResult(
+          success: false,
+          errorMessage:
+              'Too many failed attempts. Login locked for 30 seconds.',
+        );
+      }
+      notifyListeners();
+      return const AuthResult(
+        success: false,
+        errorMessage: 'Invalid email or password.',
+      );
+    }
+
+    _currentUser = matched;
+    _isGuestMode = false;
+    _failedLoginAttempts = 0;
+    _loginLockedUntil = null;
+    await _storage.saveCurrentUserEmail(matched.email);
+    notifyListeners();
+    return AuthResult(success: true, user: matched);
+  }
+
+  void continueAsGuest() {
+    _currentUser = null;
+    _isGuestMode = true;
+    notifyListeners();
+  }
+
+  Future<void> logout() async {
+    _currentUser = null;
+    _isGuestMode = false;
+    _selectedTabIndex = 0;
+    await _storage.saveCurrentUserEmail(null);
     notifyListeners();
   }
 }

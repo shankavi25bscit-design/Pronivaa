@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'screens/app_shell.dart';
+import 'screens/login_screen.dart';
 import 'state/app_state.dart';
 import 'theme/app_theme.dart';
 
@@ -9,9 +10,11 @@ class PronivaApp extends StatelessWidget {
   const PronivaApp({
     super.key,
     required this.appState,
+    this.requireAuth = true,
   });
 
   final AppState appState;
+  final bool requireAuth;
 
   @override
   Widget build(BuildContext context) {
@@ -19,6 +22,7 @@ class PronivaApp extends StatelessWidget {
       listenable: appState,
       builder: (context, _) {
         final textScale = appState.settings.largeTextEnabled ? 1.18 : 1.0;
+        final showShell = !requireAuth || appState.isAuthenticatedOrGuest;
 
         return MaterialApp(
           title: 'Proniva',
@@ -35,7 +39,9 @@ class PronivaApp extends StatelessWidget {
               child: child ?? const SizedBox.shrink(),
             );
           },
-          home: AppShell(appState: appState),
+          home: showShell
+              ? AppShell(appState: appState)
+              : LoginScreen(appState: appState),
         );
       },
     );

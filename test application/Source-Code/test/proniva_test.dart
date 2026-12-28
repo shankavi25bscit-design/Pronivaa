@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
+import 'package:proniva/services/auth_security.dart';
 import 'package:proniva/data/beginner_tutorial_data.dart';
 import 'package:proniva/data/conversations_data.dart';
 import 'package:proniva/data/daily_exercises_data.dart';
@@ -434,7 +435,7 @@ void main() {
       final state = AppState(storageService: InMemoryStorageService());
       await state.initialize();
 
-      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpWidget(PronivaApp(appState: state, requireAuth: false));
       await tester.pumpAndSettle();
 
       expect(find.text('Proniva'), findsOneWidget);
@@ -463,7 +464,7 @@ void main() {
       final state = AppState(storageService: InMemoryStorageService());
       await state.initialize();
 
-      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpWidget(PronivaApp(appState: state, requireAuth: false));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Practice'));
@@ -498,7 +499,7 @@ void main() {
       final state = AppState(storageService: InMemoryStorageService());
       await state.initialize();
 
-      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpWidget(PronivaApp(appState: state, requireAuth: false));
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Practice'));
@@ -578,7 +579,7 @@ void main() {
       final state = AppState(storageService: InMemoryStorageService());
       await state.initialize();
 
-      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpWidget(PronivaApp(appState: state, requireAuth: false));
       await tester.pumpAndSettle();
 
       await tester.scrollUntilVisible(
@@ -898,7 +899,7 @@ void main() {
       final state = AppState(storageService: InMemoryStorageService());
       await state.initialize();
 
-      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpWidget(PronivaApp(appState: state, requireAuth: false));
       await tester.pumpAndSettle();
 
       // Welcome section
@@ -933,6 +934,131 @@ void main() {
       expect(find.text('Learning Options'), findsOneWidget);
       expect(find.text('Pronoun Lessons'), findsOneWidget);
       expect(find.text('Study Plan'), findsOneWidget);
+    });
+  });
+
+  group('Authentication security & flows', () {
+    test('AuthSecurity hashes with unique salts, verifies, and validates forms',
+        () {
+      final salt1 = AuthSecurity.generateSalt();
+      final salt2 = AuthSecurity.generateSalt();
+      expect(salt1, isNot(equals(salt2)));
+
+      final hash = AuthSecurity.hashPassword('SecurePass1!', salt1);
+      expect(AuthSecurity.verifyPassword('SecurePass1!', salt1, hash), isTrue);
+      expect(AuthSecurity.verifyPassword('WrongPass1!', salt1, hash), isFalse);
+
+      expect(AuthSecurity.validateFullName('A'), isNotNull);
+      expect(AuthSecurity.validateFullName('Alex Morgan'), isNull);
+      expect(AuthSecurity.validateEmail('bad-email'), isNotNull);
+      expect(AuthSecurity.validateEmail('alex@example.com'), isNull);
+      expect(AuthSecurity.validateRegistrationPassword('weak'), isNotNull);
+      expect(
+        AuthSecurity.validateRegistrationPassword('StrongPass1'),
+        isNull,
+      );
+      expect(
+        AuthSecurity.evaluateStrength('StrongPass1!'),
+        PasswordStrength.strong,
+      );
+    });
+
+    test('AppState registers, logs in, enforces 5-attempt lockout, and logs out',
+        () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      final reg = await state.registerUser(
+        fullName: 'Alex Morgan',
+        email: 'Alex@Example.com',
+        password: 'Password123',
+      );
+      expect(reg.success, isTrue);
+      expect(state.currentUser?.email, 'alex@example.com');
+
+      // Duplicate email rejected.
+      final dup = await state.registerUser(
+        fullName: 'Alex Two',
+        email: 'alex@example.com',
+        password: 'Password123',
+      );
+      expect(dup.success, isFalse);
+
+      await state.logout();
+      expect(state.currentUser, isNull);
+
+      // 5 consecutive wrong attempts trigger temporary lockout.
+      for (var i = 0; i < 5; i++) {
+        final fail = await state.loginUser(
+          email: 'alex@example.com',
+          password: 'WrongPassword1',
+        );
+        expect(fail.success, isFalse);
+      }
+      expect(state.isLoginLocked, isTrue);
+    });
+
+    testWidgets(
+        'LoginScreen and RegisterScreen validate inputs and sign user into Proniva',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpAndSettle();
+
+      // Starts on LoginScreen.
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Sign In'), findsWidgets);
+
+      // Empty submit shows validation errors.
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+      await tester.pumpAndSettle();
+      expect(find.text('Please enter your email address.'), findsOneWidget);
+      expect(find.text('Please enter your password.'), findsOneWidget);
+
+      // Navigate to RegisterScreen.
+      await tester.scrollUntilVisible(
+        find.text('Create an Account'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Create an Account'));
+      await tester.pumpAndSettle();
+      expect(find.text('Join Proniva'), findsOneWidget);
+
+      // Fill registration form and verify live strength meter.
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Full Name'),
+        'Alex Morgan',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email Address'),
+        'alex@example.com',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'StrongPass1!',
+      );
+      await tester.pump();
+      expect(find.text('Strong'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Confirm Password'),
+        'StrongPass1!',
+      );
+      await tester.scrollUntilVisible(
+        find.widgetWithText(FilledButton, 'Create Account'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Create Account'));
+      await tester.pumpAndSettle();
+
+      // Lands on Proniva homepage after registration.
+      expect(find.text('Welcome to Proniva'), findsOneWidget);
+      expect(state.currentUser?.fullName, 'Alex Morgan');
     });
   });
 }
