@@ -1894,5 +1894,57 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Speaking:'), findsOneWidget);
     });
+
+    testWidgets(
+        'RecommendationsScreen suggests review lessons for low quiz scores and next unstarted lessons',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'rec-low-1',
+          topicId: 'reflexive',
+          topicTitle: 'Reflexive Pronouns',
+          mode: PracticeMode.quiz,
+          score: 1,
+          totalQuestions: 4,
+          confidenceRating: 2,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RecommendationsScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Suggested Lessons for You'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Suggested Lessons for You'), findsOneWidget);
+      expect(find.text('Reflexive Pronouns'), findsWidgets);
+
+      await tester.scrollUntilVisible(
+        find.text('Quiz mastery 25% · Review lesson & examples'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(
+        find.text('Quiz mastery 25% · Review lesson & examples'),
+        findsOneWidget,
+      );
+      expect(find.text('Review'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Start').first,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Start'), findsWidgets);
+    });
   });
 }

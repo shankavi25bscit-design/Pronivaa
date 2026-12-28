@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/recommendation_card.dart';
+import '../widgets/responsive_layout.dart';
+import 'topic_detail_screen.dart';
 
 /// Personalized Study Plan screen powered by [RecommendationEngine].
 class RecommendationsScreen extends StatelessWidget {
@@ -28,8 +30,9 @@ class RecommendationsScreen extends StatelessWidget {
           appBar: AppBar(
             title: const Text('Your Study Plan'),
           ),
-          body: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          body: ResponsivePageBody(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
             children: [
               Container(
                 padding: const EdgeInsets.all(20),
@@ -215,7 +218,111 @@ class RecommendationsScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
               ],
+              // Suggested Lessons Based on Quiz Scores & Performance
+              const SizedBox(height: 12),
+              Builder(
+                builder: (context) {
+                  final reviewTopics = appState.topics.where((t) {
+                    return appState.isTopicStarted(t.id) &&
+                        appState.masteryForTopic(t.id) < 0.75;
+                  }).toList();
+                  final nextTopics = appState.topics
+                      .where((t) => !appState.isTopicStarted(t.id))
+                      .take(2)
+                      .toList();
+                  final suggested = [...reviewTopics, ...nextTopics];
+                  final successColor = isDark
+                      ? PronivaColors.successDark
+                      : PronivaColors.successLight;
+
+                  if (suggested.isEmpty) return const SizedBox.shrink();
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Suggested Lessons for You',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      for (final topic in suggested.take(4)) ...[
+                        Builder(
+                          builder: (context) {
+                            final started = appState.isTopicStarted(topic.id);
+                            final pct =
+                                (appState.masteryForTopic(topic.id) * 100)
+                                    .round();
+                            final reason = started
+                                ? 'Quiz mastery $pct% · Review lesson & examples'
+                                : 'Not started yet · Recommended next lesson';
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: colorScheme.surface,
+                                borderRadius: BorderRadius.circular(18),
+                                border: Border.all(
+                                  color: started
+                                      ? colorScheme.error.withAlpha(110)
+                                      : colorScheme.primary.withAlpha(90),
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          topic.title,
+                                          style: theme.textTheme.titleSmall
+                                              ?.copyWith(
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          reason,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                            color: started
+                                                ? colorScheme.error
+                                                : successColor,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  FilledButton.tonal(
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute<void>(
+                                          builder: (_) => TopicDetailScreen(
+                                            appState: appState,
+                                            topic: topic,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: Text(started ? 'Review' : 'Start'),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
             ],
+            ),
           ),
         );
       },
