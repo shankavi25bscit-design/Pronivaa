@@ -4,6 +4,7 @@ import 'package:proniva/app.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
 import 'package:proniva/services/auth_security.dart';
+import 'package:proniva/widgets/pronoun_learning_cards.dart';
 import 'package:proniva/data/beginner_tutorial_data.dart';
 import 'package:proniva/data/conversations_data.dart';
 import 'package:proniva/data/daily_exercises_data.dart';
@@ -1102,6 +1103,51 @@ void main() {
       expect(find.text('Simple Explanation'), findsOneWidget);
       expect(find.text('Real-Life Examples'), findsOneWidget);
       expect(find.text('At a Café'), findsOneWidget);
+    });
+
+    testWidgets(
+        'renders separate dedicated learning cards for personal, possessive, reflexive, demonstrative, and relative pronouns',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PronounLearningModuleScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PersonalPronounCard), findsOneWidget);
+      expect(find.text('Subject vs. Object'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byType(PossessivePronounCard),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Ownership · No Apostrophe'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byType(ReflexivePronounCard),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Subject = Object'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byType(DemonstrativePronounCard),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Near vs. Far'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.byType(RelativePronounCard),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Clause Connector'), findsOneWidget);
     });
   });
 }

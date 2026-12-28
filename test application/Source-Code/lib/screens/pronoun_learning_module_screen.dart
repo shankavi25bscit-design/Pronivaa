@@ -4,6 +4,7 @@ import '../data/learning_module_data.dart';
 import '../models/learning_module_lesson.dart';
 import '../models/pronoun_topic.dart';
 import '../state/app_state.dart';
+import '../widgets/pronoun_learning_cards.dart';
 import '../widgets/topic_card.dart';
 import 'topic_detail_screen.dart';
 
@@ -158,20 +159,36 @@ class _PronounLearningModuleScreenState
 
           // 3. Learning Module Unit Cards
           for (final unit in visibleUnits) ...[
-            _LearningUnitCard(
-              unit: unit,
-              onPracticeTopic: () {
-                final topic = _findTopic(unit.topicId);
-                if (topic != null) {
-                  _openTopic(context, topic);
-                }
-              },
-            ),
+            _buildUnitCard(context, unit),
             const SizedBox(height: 14),
           ],
         ],
       ),
     );
+  }
+
+  Widget _buildUnitCard(BuildContext context, LearningModuleUnit unit) {
+    void onPractice() {
+      final topic = _findTopic(unit.topicId);
+      if (topic != null) {
+        _openTopic(context, topic);
+      }
+    }
+
+    switch (unit.topicId) {
+      case 'personal':
+        return PersonalPronounCard(unit: unit, onPracticeTopic: onPractice);
+      case 'possessive':
+        return PossessivePronounCard(unit: unit, onPracticeTopic: onPractice);
+      case 'reflexive':
+        return ReflexivePronounCard(unit: unit, onPracticeTopic: onPractice);
+      case 'demonstrative':
+        return DemonstrativePronounCard(unit: unit, onPracticeTopic: onPractice);
+      case 'relative':
+        return RelativePronounCard(unit: unit, onPracticeTopic: onPractice);
+      default:
+        return _LearningUnitCard(unit: unit, onPracticeTopic: onPractice);
+    }
   }
 }
 
