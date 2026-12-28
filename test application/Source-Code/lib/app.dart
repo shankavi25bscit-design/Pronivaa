@@ -22,13 +22,14 @@ class PronivaApp extends StatelessWidget {
       listenable: appState,
       builder: (context, _) {
         final textScale = appState.settings.largeTextEnabled ? 1.18 : 1.0;
+        final highContrast = appState.settings.highContrastEnabled;
         final showShell = !requireAuth || appState.isAuthenticatedOrGuest;
 
         return MaterialApp(
           title: 'Proniva',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(),
-          darkTheme: AppTheme.dark(),
+          theme: AppTheme.light(highContrast: highContrast),
+          darkTheme: AppTheme.dark(highContrast: highContrast),
           themeMode: appState.settings.themeMode,
           builder: (context, child) {
             final mediaQuery = MediaQuery.of(context);

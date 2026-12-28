@@ -20,16 +20,29 @@ class PronivaColors {
 class AppTheme {
   const AppTheme._();
 
-  static ThemeData light() => _buildTheme(Brightness.light);
+  static ThemeData light({bool highContrast = false}) =>
+      _buildTheme(Brightness.light, highContrast: highContrast);
 
-  static ThemeData dark() => _buildTheme(Brightness.dark);
+  static ThemeData dark({bool highContrast = false}) =>
+      _buildTheme(Brightness.dark, highContrast: highContrast);
 
-  static ThemeData _buildTheme(Brightness brightness) {
+  static ThemeData _buildTheme(
+    Brightness brightness, {
+    bool highContrast = false,
+  }) {
     final isDark = brightness == Brightness.dark;
-    final colorScheme = ColorScheme.fromSeed(
+    final baseScheme = ColorScheme.fromSeed(
       seedColor: PronivaColors.seedBlue,
       brightness: brightness,
     );
+    final colorScheme = highContrast
+        ? baseScheme.copyWith(
+            surface: isDark ? Colors.black : Colors.white,
+            onSurface: isDark ? Colors.white : Colors.black,
+            outline: isDark ? Colors.white70 : Colors.black87,
+            outlineVariant: isDark ? Colors.white54 : Colors.black54,
+          )
+        : baseScheme;
 
     final baseTextTheme = ThemeData(brightness: brightness).textTheme;
 
@@ -37,8 +50,10 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor:
-          isDark ? const Color(0xFF0F141B) : const Color(0xFFF5F8FC),
+      focusColor: colorScheme.primary.withAlpha(isDark ? 72 : 48),
+      scaffoldBackgroundColor: highContrast
+          ? (isDark ? Colors.black : Colors.white)
+          : (isDark ? const Color(0xFF0F141B) : const Color(0xFFF5F8FC)),
       textTheme: baseTextTheme.copyWith(
         headlineMedium: baseTextTheme.headlineMedium?.copyWith(
           fontWeight: FontWeight.w700,
@@ -59,6 +74,13 @@ class AppTheme {
         ),
         bodyMedium: baseTextTheme.bodyMedium?.copyWith(
           height: 1.45,
+        ),
+        bodySmall: baseTextTheme.bodySmall?.copyWith(
+          height: 1.4,
+        ),
+        labelLarge: baseTextTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w600,
+          letterSpacing: 0.15,
         ),
       ),
       appBarTheme: AppBarTheme(

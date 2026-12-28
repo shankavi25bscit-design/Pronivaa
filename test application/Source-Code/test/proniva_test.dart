@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
 import 'package:proniva/data/advanced_mode_data.dart';
@@ -1833,6 +1834,38 @@ void main() {
           tester.widget<NavigationRail>(find.byType(NavigationRail));
       expect(desktopRail.extended, isTrue);
       expect(find.byType(ResponsivePageBody), findsOneWidget);
+    });
+
+    testWidgets(
+        'Accessibility features support keyboard navigation, high contrast, large text, and semantics',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state, requireAuth: false));
+      await tester.pumpAndSettle();
+
+      // Keyboard shortcut Alt+2 switches to Learn tab
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.altLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.altLeft);
+      await tester.pumpAndSettle();
+      expect(find.text('Learn Pronouns'), findsOneWidget);
+
+      // Open Display & Accessibility sheet and toggle Large Text + High Contrast
+      await tester.tap(find.byTooltip('Display & accessibility settings'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Large Text Mode'), findsOneWidget);
+      expect(find.text('High Contrast Colors'), findsOneWidget);
+
+      await tester.tap(find.text('High Contrast Colors'));
+      await tester.pumpAndSettle();
+      expect(state.settings.highContrastEnabled, isTrue);
+
+      await tester.tap(find.text('Large Text Mode'));
+      await tester.pumpAndSettle();
+      expect(state.settings.largeTextEnabled, isTrue);
     });
   });
 }

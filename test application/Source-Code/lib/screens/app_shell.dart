@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../state/app_state.dart';
 import '../widgets/responsive_layout.dart';
@@ -28,13 +29,14 @@ class AppShell extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       builder: (sheetContext) {
         return ListenableBuilder(
           listenable: appState,
           builder: (context, _) {
             final theme = Theme.of(context);
             return SafeArea(
-              child: Padding(
+              child: SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -95,6 +97,17 @@ class AppShell extends StatelessWidget {
                       value: appState.settings.largeTextEnabled,
                       onChanged: (value) {
                         appState.setLargeTextEnabled(value);
+                      },
+                    ),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('High Contrast Colors'),
+                      subtitle: const Text(
+                        'Boosts text and border contrast for clearer reading',
+                      ),
+                      value: appState.settings.highContrastEnabled,
+                      onChanged: (value) {
+                        appState.setHighContrastEnabled(value);
                       },
                     ),
                     const Divider(height: 24),
@@ -179,31 +192,55 @@ class AppShell extends StatelessWidget {
         final extendedRail = ResponsiveBreakpoints.isDesktop(width);
         final colorScheme = Theme.of(context).colorScheme;
 
-        return Scaffold(
-          appBar: AppBar(
-            title: Row(
-              children: [
-                if (tabIndex == 0) ...[
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(
-                      Icons.auto_stories_rounded,
-                      size: 18,
-                      color: colorScheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Text(
-                  _titles[tabIndex],
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+        return CallbackShortcuts(
+          bindings: <ShortcutActivator, VoidCallback>{
+            const SingleActivator(LogicalKeyboardKey.digit1, alt: true): () =>
+                appState.setTab(0),
+            const SingleActivator(LogicalKeyboardKey.digit2, alt: true): () =>
+                appState.setTab(1),
+            const SingleActivator(LogicalKeyboardKey.digit3, alt: true): () =>
+                appState.setTab(2),
+            const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
+                appState.setTab(3),
+            const SingleActivator(LogicalKeyboardKey.keyS, alt: true): () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SearchScreen(appState: appState),
                 ),
-              ],
-            ),
+              );
+            },
+          },
+          child: Focus(
+            autofocus: true,
+            child: FocusTraversalGroup(
+              child: Scaffold(
+              appBar: AppBar(
+                title: Semantics(
+                  header: true,
+                  child: Row(
+                    children: [
+                      if (tabIndex == 0) ...[
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.auto_stories_rounded,
+                            size: 18,
+                            color: colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      Text(
+                        _titles[tabIndex],
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
             actions: [
               IconButton(
                 tooltip: 'Search lessons, examples & questions',
@@ -309,6 +346,9 @@ class AppShell extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
+            ),
+          ),
         );
       },
     );

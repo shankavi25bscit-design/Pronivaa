@@ -5,21 +5,25 @@ class AppSettings {
   const AppSettings({
     this.themeMode = ThemeMode.system,
     this.largeTextEnabled = false,
+    this.highContrastEnabled = false,
     this.hasCompletedTutorial = false,
   });
 
   final ThemeMode themeMode;
   final bool largeTextEnabled;
+  final bool highContrastEnabled;
   final bool hasCompletedTutorial;
 
   AppSettings copyWith({
     ThemeMode? themeMode,
     bool? largeTextEnabled,
+    bool? highContrastEnabled,
     bool? hasCompletedTutorial,
   }) {
     return AppSettings(
       themeMode: themeMode ?? this.themeMode,
       largeTextEnabled: largeTextEnabled ?? this.largeTextEnabled,
+      highContrastEnabled: highContrastEnabled ?? this.highContrastEnabled,
       hasCompletedTutorial: hasCompletedTutorial ?? this.hasCompletedTutorial,
     );
   }
@@ -28,6 +32,7 @@ class AppSettings {
     return {
       'themeMode': themeMode.name,
       'largeTextEnabled': largeTextEnabled,
+      'highContrastEnabled': highContrastEnabled,
       'hasCompletedTutorial': hasCompletedTutorial,
     };
   }
@@ -41,6 +46,7 @@ class AppSettings {
     return AppSettings(
       themeMode: themeMode,
       largeTextEnabled: json['largeTextEnabled'] as bool? ?? false,
+      highContrastEnabled: json['highContrastEnabled'] as bool? ?? false,
       hasCompletedTutorial: json['hasCompletedTutorial'] as bool? ?? false,
     );
   }
@@ -51,10 +57,15 @@ class AppSettings {
     return other is AppSettings &&
         other.themeMode == themeMode &&
         other.largeTextEnabled == largeTextEnabled &&
+        other.highContrastEnabled == highContrastEnabled &&
         other.hasCompletedTutorial == hasCompletedTutorial;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(themeMode, largeTextEnabled, hasCompletedTutorial);
+  int get hashCode => Object.hash(
+        themeMode,
+        largeTextEnabled,
+        highContrastEnabled,
+        hasCompletedTutorial,
+      );
 }

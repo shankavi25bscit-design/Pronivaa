@@ -57,7 +57,8 @@ class _LearnScreenState extends State<LearnScreen> {
     final topics = widget.appState.filteredTopics;
     final selectedCategory = widget.appState.selectedCategory;
 
-    return Column(
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 28),
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -372,59 +373,60 @@ class _LearnScreenState extends State<LearnScreen> {
             ),
           ),
         ),
-        Expanded(
-          child: topics.isEmpty
-              ? Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.search_off_rounded,
-                          size: 48,
-                          color: colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'No matching pronoun topics',
-                          style: theme.textTheme.titleMedium,
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Try searching for another word like "myself", "this", or "everyone".',
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        OutlinedButton(
-                          onPressed: () {
-                            _searchController.clear();
-                            widget.appState.clearFilters();
-                          },
-                          child: const Text('Reset filters'),
-                        ),
-                      ],
+        if (topics.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.search_off_rounded,
+                    size: 48,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'No matching pronoun topics',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Try searching for another word like "myself", "this", or "everyone".',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
                     ),
                   ),
-                )
-              : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
-                  itemCount: topics.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    final topic = topics[index];
-                    return TopicCard(
-                      topic: topic,
-                      mastery: widget.appState.masteryForTopic(topic.id),
-                      hasAttempts: widget.appState.isTopicStarted(topic.id),
-                      onTap: () => _openTopic(context, topic),
-                    );
-                  },
-                ),
-        ),
+                  const SizedBox(height: 16),
+                  OutlinedButton(
+                    onPressed: () {
+                      _searchController.clear();
+                      widget.appState.clearFilters();
+                    },
+                    child: const Text('Reset filters'),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            itemCount: topics.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 12),
+            itemBuilder: (context, index) {
+              final topic = topics[index];
+              return TopicCard(
+                topic: topic,
+                mastery: widget.appState.masteryForTopic(topic.id),
+                hasAttempts: widget.appState.isTopicStarted(topic.id),
+                onTap: () => _openTopic(context, topic),
+              );
+            },
+          ),
       ],
     );
   }

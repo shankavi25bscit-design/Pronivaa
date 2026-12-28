@@ -650,6 +650,12 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setHighContrastEnabled(bool enabled) async {
+    _settings = _settings.copyWith(highContrastEnabled: enabled);
+    await _storage.saveSettings(_settings);
+    notifyListeners();
+  }
+
   Future<void> markTutorialCompleted() async {
     if (_settings.hasCompletedTutorial) return;
     _settings = _settings.copyWith(hasCompletedTutorial: true);
