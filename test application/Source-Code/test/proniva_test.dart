@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
+import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
+import 'package:proniva/screens/possessive_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
 import 'package:proniva/services/auth_security.dart';
 import 'package:proniva/widgets/pronoun_learning_cards.dart';
@@ -1184,6 +1186,68 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('1/5 answered · 1 correct'), findsOneWidget);
+    });
+
+    testWidgets(
+        'PossessivePronounLessonScreen renders explanation, guide, examples, and interactive activities',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PossessivePronounLessonScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Possessive Pronoun Lessons'), findsOneWidget);
+      expect(find.text('Determiner vs Pronoun Guide'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Activity 1: Choose the Pronoun'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Activity 1: Choose the Pronoun'), findsOneWidget);
+
+      final q1Choice = find.widgetWithText(
+        ChoiceChip,
+        kPossessiveQuestions.first.options[1],
+      ).first;
+      await tester.scrollUntilVisible(
+        q1Choice,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(q1Choice);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Correct!'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Activity 2: Fix the Apostrophe'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Activity 2: Fix the Apostrophe'), findsOneWidget);
+
+      final fixChoice = find.widgetWithText(
+        ChoiceChip,
+        kPossessiveFixItems.first.options[1],
+      ).last;
+      await tester.scrollUntilVisible(
+        fixChoice,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(fixChoice);
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.textContaining('Clean fix!'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('Clean fix!'), findsOneWidget);
     });
   });
 }

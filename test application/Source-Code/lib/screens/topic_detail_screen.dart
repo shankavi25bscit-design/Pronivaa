@@ -7,6 +7,7 @@ import '../theme/app_theme.dart';
 import '../widgets/topic_card.dart';
 import 'activity_session_screen.dart';
 import 'personal_pronoun_lesson_screen.dart';
+import 'possessive_pronoun_lesson_screen.dart';
 
 /// Displays plain-language explanation, key rules, pronoun chips, and everyday examples.
 class TopicDetailScreen extends StatelessWidget {
@@ -138,6 +139,61 @@ class TopicDetailScreen extends StatelessWidget {
                             ),
                             Text(
                               'Compare I vs me, he vs him, plus 5 practice questions',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
+          if (topic.id == 'possessive') ...[
+            Material(
+              color: colorScheme.secondaryContainer.withAlpha(150),
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PossessivePronounLessonScreen(
+                        appState: appState,
+                      ),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.key_rounded,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Possessive Pronoun Lessons & Activities',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'Determiner vs pronoun guide, examples & apostrophe fixes',
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: colorScheme.onSecondaryContainer,
                               ),
