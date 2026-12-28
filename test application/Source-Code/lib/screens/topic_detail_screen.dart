@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/practice_attempt.dart';
 import '../models/pronoun_topic.dart';
+import '../services/pronunciation_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/topic_card.dart';
@@ -472,6 +473,26 @@ class _ExampleCard extends StatelessWidget {
                   color: colorScheme.primary,
                   fontWeight: FontWeight.w700,
                 ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Listen to pronunciation',
+                visualDensity: VisualDensity.compact,
+                icon: Icon(
+                  Icons.volume_up_rounded,
+                  size: 18,
+                  color: colorScheme.primary,
+                ),
+                onPressed: () {
+                  PronunciationService.speak(example.sentence);
+                  ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Speaking: "${example.sentence}"'),
+                      duration: const Duration(seconds: 2),
+                    ),
+                  );
+                },
               ),
             ],
           ),

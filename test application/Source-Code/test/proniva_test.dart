@@ -9,6 +9,7 @@ import 'package:proniva/data/fill_in_blank_data.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
 import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
+import 'package:proniva/data/pronunciation_studio_data.dart';
 import 'package:proniva/data/situation_conversations_data.dart';
 import 'package:proniva/screens/advanced_mode_screen.dart';
 import 'package:proniva/screens/beginner_mode_screen.dart';
@@ -22,10 +23,12 @@ import 'package:proniva/screens/performance_report_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/possessive_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
+import 'package:proniva/screens/pronunciation_studio_screen.dart';
 import 'package:proniva/screens/search_screen.dart';
 import 'package:proniva/screens/situation_conversations_screen.dart';
 import 'package:proniva/services/auth_security.dart';
 import 'package:proniva/services/pronoun_search_service.dart';
+import 'package:proniva/services/pronunciation_service.dart';
 import 'package:proniva/widgets/pronoun_learning_cards.dart';
 import 'package:proniva/widgets/responsive_layout.dart';
 import 'package:proniva/data/beginner_tutorial_data.dart';
@@ -1866,6 +1869,30 @@ void main() {
       await tester.tap(find.text('Large Text Mode'));
       await tester.pumpAndSettle();
       expect(state.settings.largeTextEnabled, isTrue);
+    });
+
+    testWidgets(
+        'PronunciationStudioScreen renders phonetic guides, audio triggers, and communication examples',
+        (tester) async {
+      expect(kPronunciationEntries.length, 6);
+      expect(await PronunciationService.speak('they'), isTrue);
+      expect(await PronunciationService.speak('   '), isFalse);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: PronunciationStudioScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pronunciation & Audio Studio'), findsOneWidget);
+      expect(find.text('Speak With Confidence'), findsOneWidget);
+      expect(find.text('they / them'), findsOneWidget);
+      expect(find.textContaining('/ðeɪ/ · /ðɛm/'), findsOneWidget);
+
+      await tester.tap(find.text('Listen').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Speaking:'), findsOneWidget);
     });
   });
 }

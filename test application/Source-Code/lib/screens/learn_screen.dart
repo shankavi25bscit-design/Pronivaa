@@ -9,6 +9,7 @@ import 'beginner_tutorial_screen.dart';
 import 'bookmarks_screen.dart';
 import 'conversations_screen.dart';
 import 'pronoun_learning_module_screen.dart';
+import 'pronunciation_studio_screen.dart';
 import 'topic_detail_screen.dart';
 
 /// Searchable and filterable library of all pronoun lessons.
@@ -367,6 +368,50 @@ class _LearnScreenState extends State<LearnScreen> {
                       ),
                     ),
                     const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Material(
+            color: const Color(0xFF0891B2).withAlpha(26),
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const PronunciationStudioScreen(),
+                  ),
+                );
+              },
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.record_voice_over_rounded,
+                      color: Color(0xFF0891B2),
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Pronunciation Audio & Communication Examples',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: const Color(0xFF0891B2),
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: Color(0xFF0891B2),
+                    ),
                   ],
                 ),
               ),
