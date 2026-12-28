@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../data/pronoun_topics_data.dart';
 import '../models/practice_attempt.dart';
 import '../models/pronoun_topic.dart';
 import '../state/app_state.dart';
@@ -11,6 +10,7 @@ import 'activity_session_screen.dart';
 import 'beginner_tutorial_screen.dart';
 import 'conversations_screen.dart';
 import 'daily_practice_screen.dart';
+import 'interactive_quiz_screen.dart';
 import 'pronoun_game_screen.dart';
 import 'pronoun_learning_module_screen.dart';
 import 'recommendations_screen.dart';
@@ -107,13 +107,11 @@ class HomeScreen extends StatelessWidget {
   }
 
   void _startMixedQuiz(BuildContext context) {
-    final mixedTopic = buildMixedQuizTopic(questionCount: 8);
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ActivitySessionScreen(
+        builder: (_) => InteractiveQuizScreen(
           appState: appState,
-          topic: mixedTopic,
-          mode: PracticeMode.quiz,
+          questionCount: 8,
         ),
       ),
     );

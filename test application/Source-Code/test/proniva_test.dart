@@ -4,6 +4,7 @@ import 'package:proniva/app.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
 import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
+import 'package:proniva/screens/interactive_quiz_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/possessive_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
@@ -1248,6 +1249,84 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.textContaining('Clean fix!'), findsOneWidget);
+    });
+
+    testWidgets(
+        'InteractiveQuizScreen shows 4 options, automatic scoring, and instant feedback',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      final topic = PronounTopic(
+        id: 'test-quiz',
+        title: 'Test Pronoun Quiz',
+        subtitle: '2 questions',
+        category: PronounCategory.core,
+        explanation: 'Test',
+        commonPronouns: const ['I', 'me'],
+        keyRules: const ['Rule'],
+        commonMistake: 'Mistake',
+        guidedPrompt: 'Prompt',
+        examples: const [],
+        questions: [
+          kPronounTopics.first.questions[0],
+          kPronounTopics.first.questions[1],
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: InteractiveQuizScreen(
+            appState: state,
+            topic: topic,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Question 1 of 2'), findsOneWidget);
+      expect(find.text('Score: 0/2'), findsOneWidget);
+      expect(find.text('A'), findsOneWidget);
+      expect(find.text('B'), findsOneWidget);
+      expect(find.text('C'), findsOneWidget);
+      expect(find.text('D'), findsOneWidget);
+
+      // Tap correct answer for Q1
+      final q1Correct =
+          topic.questions[0].options[topic.questions[0].correctIndex];
+      await tester.tap(find.text(q1Correct));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Score: 1/2'), findsOneWidget);
+      expect(find.text('Correct! +1 point'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Next Question'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Next Question'));
+      await tester.pumpAndSettle();
+
+      // Tap wrong answer for Q2
+      final q2WrongIndex = topic.questions[1].correctIndex == 0 ? 1 : 0;
+      await tester.tap(find.text(topic.questions[1].options[q2WrongIndex]));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Not quite right'), findsOneWidget);
+      expect(find.text('Score: 1/2'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('See Final Score'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('See Final Score'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quiz Complete!'), findsOneWidget);
+      expect(find.text('Score: 1 / 2 (50%)'), findsOneWidget);
+      expect(state.attempts.length, 1);
+      expect(state.attempts.first.score, 1);
     });
   });
 }

@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../widgets/topic_card.dart';
 import 'activity_session_screen.dart';
 import 'daily_practice_screen.dart';
+import 'interactive_quiz_screen.dart';
 import 'pronoun_game_screen.dart';
 import 'recommendations_screen.dart';
 import 'sentence_correction_screen.dart';
@@ -46,6 +47,17 @@ class _PracticeScreenState extends State<PracticeScreen> {
   void _startMixedQuiz(BuildContext context) {
     final mixedTopic = buildMixedQuizTopic(questionCount: _mixedQuestionCount);
     _startSession(context, mixedTopic, PracticeMode.quiz);
+  }
+
+  void _openInteractiveQuiz(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => InteractiveQuizScreen(
+          appState: widget.appState,
+          questionCount: _mixedQuestionCount,
+        ),
+      ),
+    );
   }
 
   void _openDailyPractice(BuildContext context) {
@@ -96,6 +108,62 @@ class _PracticeScreenState extends State<PracticeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
+        const SizedBox(height: 14),
+        Material(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _openInteractiveQuiz(context),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: colorScheme.primary.withAlpha(85),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.quiz_rounded,
+                      color: colorScheme.onPrimaryContainer,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Interactive 4-Option Quiz',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Instant feedback, automatic scoring & review',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
         Material(
           color: colorScheme.primaryContainer.withAlpha(165),
           borderRadius: BorderRadius.circular(18),
