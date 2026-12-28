@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../state/app_state.dart';
+import '../widgets/responsive_layout.dart';
 import 'home_screen.dart';
 import 'learn_screen.dart';
 import 'practice_screen.dart';
@@ -173,6 +174,11 @@ class AppShell extends StatelessWidget {
           ProgressScreen(appState: appState),
         ];
 
+        final width = MediaQuery.sizeOf(context).width;
+        final useRail = ResponsiveBreakpoints.useNavigationRail(width);
+        final extendedRail = ResponsiveBreakpoints.isDesktop(width);
+        final colorScheme = Theme.of(context).colorScheme;
+
         return Scaffold(
           appBar: AppBar(
             title: Row(
@@ -181,13 +187,13 @@ class AppShell extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
+                      color: colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Icon(
                       Icons.auto_stories_rounded,
                       size: 18,
-                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      color: colorScheme.onPrimaryContainer,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -218,48 +224,91 @@ class AppShell extends StatelessWidget {
               const SizedBox(width: 4),
             ],
           ),
-          body: IndexedStack(
-            index: tabIndex,
-            children: screens,
-          ),
-          bottomNavigationBar: DecoratedBox(
-            decoration: BoxDecoration(
-              border: Border(
-                top: BorderSide(
-                  color: Theme.of(context)
-                      .colorScheme
-                      .outlineVariant
-                      .withAlpha(110),
+          body: Row(
+            children: [
+              if (useRail) ...[
+                NavigationRail(
+                  selectedIndex: tabIndex,
+                  onDestinationSelected: appState.setTab,
+                  extended: extendedRail,
+                  labelType: extendedRail
+                      ? NavigationRailLabelType.none
+                      : NavigationRailLabelType.all,
+                  destinations: const [
+                    NavigationRailDestination(
+                      icon: Icon(Icons.home_outlined),
+                      selectedIcon: Icon(Icons.home_rounded),
+                      label: Text('Home'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.menu_book_outlined),
+                      selectedIcon: Icon(Icons.menu_book_rounded),
+                      label: Text('Learn'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.edit_note_outlined),
+                      selectedIcon: Icon(Icons.edit_note_rounded),
+                      label: Text('Practice'),
+                    ),
+                    NavigationRailDestination(
+                      icon: Icon(Icons.insights_outlined),
+                      selectedIcon: Icon(Icons.insights_rounded),
+                      label: Text('Progress'),
+                    ),
+                  ],
                 ),
-              ),
-            ),
-            child: NavigationBar(
-              selectedIndex: tabIndex,
-              onDestinationSelected: appState.setTab,
-              destinations: const [
-                NavigationDestination(
-                  icon: Icon(Icons.home_outlined),
-                  selectedIcon: Icon(Icons.home_rounded),
-                  label: 'Home',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.menu_book_outlined),
-                  selectedIcon: Icon(Icons.menu_book_rounded),
-                  label: 'Learn',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.edit_note_outlined),
-                  selectedIcon: Icon(Icons.edit_note_rounded),
-                  label: 'Practice',
-                ),
-                NavigationDestination(
-                  icon: Icon(Icons.insights_outlined),
-                  selectedIcon: Icon(Icons.insights_rounded),
-                  label: 'Progress',
+                VerticalDivider(
+                  width: 1,
+                  color: colorScheme.outlineVariant.withAlpha(110),
                 ),
               ],
-            ),
+              Expanded(
+                child: ResponsivePageBody(
+                  child: IndexedStack(
+                    index: tabIndex,
+                    children: screens,
+                  ),
+                ),
+              ),
+            ],
           ),
+          bottomNavigationBar: useRail
+              ? null
+              : DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      top: BorderSide(
+                        color: colorScheme.outlineVariant.withAlpha(110),
+                      ),
+                    ),
+                  ),
+                  child: NavigationBar(
+                    selectedIndex: tabIndex,
+                    onDestinationSelected: appState.setTab,
+                    destinations: const [
+                      NavigationDestination(
+                        icon: Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded),
+                        label: 'Home',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.menu_book_outlined),
+                        selectedIcon: Icon(Icons.menu_book_rounded),
+                        label: 'Learn',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.edit_note_outlined),
+                        selectedIcon: Icon(Icons.edit_note_rounded),
+                        label: 'Practice',
+                      ),
+                      NavigationDestination(
+                        icon: Icon(Icons.insights_outlined),
+                        selectedIcon: Icon(Icons.insights_rounded),
+                        label: 'Progress',
+                      ),
+                    ],
+                  ),
+                ),
         );
       },
     );

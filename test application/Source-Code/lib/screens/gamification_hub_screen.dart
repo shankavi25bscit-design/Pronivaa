@@ -4,6 +4,7 @@ import '../models/gamification_reward.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/achievement_badge_card.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/stat_summary_card.dart';
 
 /// Unified Gamification Hub displaying Points, Level, Learning Streaks,
@@ -46,8 +47,9 @@ class GamificationHubScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Points, Badges & Rewards'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      body: ResponsivePageBody(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           // 1. Points & Level Hero Card
           Container(
@@ -252,21 +254,29 @@ class GamificationHubScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: badges.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 0.92,
-            ),
-            itemBuilder: (context, index) {
-              return AchievementBadgeCard(badge: badges[index]);
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final cols = constraints.maxWidth >= 820
+                  ? 4
+                  : (constraints.maxWidth >= 560 ? 3 : 2);
+              return GridView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: badges.length,
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: cols,
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.92,
+                ),
+                itemBuilder: (context, index) {
+                  return AchievementBadgeCard(badge: badges[index]);
+                },
+              );
             },
           ),
         ],
+      ),
       ),
     );
   }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../models/practice_attempt.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
+import '../widgets/responsive_layout.dart';
 import '../widgets/stat_summary_card.dart';
 import '../widgets/topic_mastery_chart.dart';
 import '../widgets/weekly_activity_chart.dart';
@@ -48,8 +49,9 @@ class PerformanceReportScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Performance Report'),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      body: ResponsivePageBody(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           // 1. Performance Summary Header
           Container(
@@ -225,6 +227,7 @@ class PerformanceReportScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }

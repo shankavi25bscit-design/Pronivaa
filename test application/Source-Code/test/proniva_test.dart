@@ -26,6 +26,7 @@ import 'package:proniva/screens/situation_conversations_screen.dart';
 import 'package:proniva/services/auth_security.dart';
 import 'package:proniva/services/pronoun_search_service.dart';
 import 'package:proniva/widgets/pronoun_learning_cards.dart';
+import 'package:proniva/widgets/responsive_layout.dart';
 import 'package:proniva/data/beginner_tutorial_data.dart';
 import 'package:proniva/data/conversations_data.dart';
 import 'package:proniva/data/daily_exercises_data.dart';
@@ -1798,6 +1799,40 @@ void main() {
       await tester.tap(find.widgetWithText(ChoiceChip, 'Questions'));
       await tester.pumpAndSettle();
       expect(find.text('Question'), findsWidgets);
+    });
+
+    testWidgets(
+        'AppShell adapts navigation between mobile NavigationBar, tablet NavigationRail, and extended desktop NavigationRail',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      // 1. Mobile width (400x800) -> NavigationBar
+      tester.view.physicalSize = const Size(400, 800);
+      await tester.pumpWidget(PronivaApp(appState: state, requireAuth: false));
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(NavigationRail), findsNothing);
+
+      // 2. Wide tablet width (960x800) -> compact NavigationRail
+      tester.view.physicalSize = const Size(960, 800);
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsNothing);
+      final tabletRail =
+          tester.widget<NavigationRail>(find.byType(NavigationRail));
+      expect(tabletRail.extended, isFalse);
+
+      // 3. Desktop width (1366x900) -> extended NavigationRail + ResponsivePageBody
+      tester.view.physicalSize = const Size(1366, 900);
+      await tester.pumpAndSettle();
+      final desktopRail =
+          tester.widget<NavigationRail>(find.byType(NavigationRail));
+      expect(desktopRail.extended, isTrue);
+      expect(find.byType(ResponsivePageBody), findsOneWidget);
     });
   });
 }
