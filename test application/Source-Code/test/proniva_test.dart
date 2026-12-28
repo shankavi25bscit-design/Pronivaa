@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
+import 'package:proniva/data/daily_challenges_data.dart';
 import 'package:proniva/data/fill_in_blank_data.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
 import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
+import 'package:proniva/screens/daily_practice_screen.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
 import 'package:proniva/screens/interactive_quiz_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
@@ -1396,6 +1398,46 @@ void main() {
       expect(find.text('Score: 2 / 2 (100%)'), findsOneWidget);
       expect(state.attempts.length, 1);
       expect(state.attempts.first.score, 2);
+    });
+
+    testWidgets(
+        'DailyPracticeScreen displays learning goals and interactive daily challenges',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: DailyPracticeScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Daily Learning Goals'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Daily Learning Goals'), findsOneWidget);
+      expect(find.text('0/3'), findsOneWidget);
+
+      await tester.tap(find.text('Goal: 6 (with Challenges)'));
+      await tester.pumpAndSettle();
+      expect(find.text('0/6'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Daily Challenges'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Daily Challenges'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, -350));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kDailyChallengeQuestions.first.options[1]).first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Challenge cleared!'), findsOneWidget);
     });
   });
 }

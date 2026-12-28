@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../data/daily_challenges_data.dart';
 import '../models/daily_exercise.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -30,6 +31,8 @@ class _DailyPracticeScreenState extends State<DailyPracticeScreen> {
   /// Tracks writing responses and sample toggles per exercise ID.
   final Map<String, TextEditingController> _controllers = {};
   final Set<String> _revealedSamples = {};
+  final Map<String, int> _challengeAnswers = {};
+  int _dailyGoalTarget = 3;
 
   @override
   void initState() {
@@ -251,7 +254,95 @@ class _DailyPracticeScreenState extends State<DailyPracticeScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 20),
+              const SizedBox(height: 16),
+              // Daily Learning Goals Card
+              Builder(
+                builder: (context) {
+                  final totalCompleted = doneCount + _challengeAnswers.length;
+                  final goalProgress = (_dailyGoalTarget > 0)
+                      ? (totalCompleted / _dailyGoalTarget).clamp(0.0, 1.0)
+                      : 0.0;
+                  final goalReached = totalCompleted >= _dailyGoalTarget;
+
+                  return Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: colorScheme.surface,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: goalReached
+                            ? successColor.withAlpha(140)
+                            : colorScheme.outlineVariant.withAlpha(140),
+                      ),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.flag_rounded,
+                              size: 18,
+                              color: goalReached
+                                  ? successColor
+                                  : colorScheme.primary,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'Daily Learning Goals',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              '$totalCompleted/$_dailyGoalTarget',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: goalReached
+                                    ? successColor
+                                    : colorScheme.primary,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(6),
+                          child: LinearProgressIndicator(
+                            value: goalProgress,
+                            minHeight: 7,
+                            backgroundColor:
+                                colorScheme.surfaceContainerHighest,
+                            color: goalReached
+                                ? successColor
+                                : colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            ChoiceChip(
+                              label: const Text('Goal: 3'),
+                              selected: _dailyGoalTarget == 3,
+                              onSelected: (_) =>
+                                  setState(() => _dailyGoalTarget = 3),
+                            ),
+                            ChoiceChip(
+                              label: const Text('Goal: 6 (with Challenges)'),
+                              selected: _dailyGoalTarget == 6,
+                              onSelected: (_) =>
+                                  setState(() => _dailyGoalTarget = 6),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
               for (var i = 0; i < currentSet.exercises.length; i++) ...[
                 _buildExerciseCard(
                   context,
@@ -261,6 +352,110 @@ class _DailyPracticeScreenState extends State<DailyPracticeScreen> {
                   isDark: isDark,
                 ),
                 const SizedBox(height: 14),
+              ],
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Daily Challenges',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '${_challengeAnswers.length}/${kDailyChallengeQuestions.length} done',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              for (final challenge in kDailyChallengeQuestions) ...[
+                Builder(
+                  builder: (context) {
+                    final selected = _challengeAnswers[challenge.id];
+                    final isAnswered = selected != null;
+                    final isCorrect = selected == challenge.correctIndex;
+
+                    return Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colorScheme.surface,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(
+                          color: isAnswered
+                              ? (isCorrect ? successColor : colorScheme.error)
+                              : colorScheme.outlineVariant.withAlpha(140),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primaryContainer,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Text(
+                              challenge.badge,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colorScheme.onPrimaryContainer,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            challenge.prompt,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (var oi = 0;
+                                  oi < challenge.options.length;
+                                  oi++)
+                                ChoiceChip(
+                                  label: Text(challenge.options[oi]),
+                                  selected: selected == oi,
+                                  onSelected: isAnswered
+                                      ? null
+                                      : (_) {
+                                          setState(() {
+                                            _challengeAnswers[challenge.id] =
+                                                oi;
+                                          });
+                                        },
+                                ),
+                            ],
+                          ),
+                          if (isAnswered) ...[
+                            const SizedBox(height: 10),
+                            FeedbackBanner(
+                              isCorrect: isCorrect,
+                              title: isCorrect
+                                  ? 'Challenge cleared!'
+                                  : 'Keep practicing',
+                              explanation: challenge.explanation,
+                            ),
+                          ],
+                        ],
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 12),
               ],
             ],
           ),
