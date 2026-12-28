@@ -6,12 +6,14 @@ import 'package:proniva/data/fill_in_blank_data.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
 import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
+import 'package:proniva/data/situation_conversations_data.dart';
 import 'package:proniva/screens/daily_practice_screen.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
 import 'package:proniva/screens/interactive_quiz_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/possessive_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
+import 'package:proniva/screens/situation_conversations_screen.dart';
 import 'package:proniva/services/auth_security.dart';
 import 'package:proniva/widgets/pronoun_learning_cards.dart';
 import 'package:proniva/data/beginner_tutorial_data.dart';
@@ -1438,6 +1440,41 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Challenge cleared!'), findsOneWidget);
+    });
+
+    testWidgets(
+        'SituationConversationsScreen filters School, Home, Workplace, and Social dialogues',
+        (tester) async {
+      expect(kSituationConversations.length, 4);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: SituationConversationsScreen(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Real-Life Conversations'), findsOneWidget);
+      expect(find.text('All Situations'), findsOneWidget);
+      expect(find.text('School'), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Workplace'), findsOneWidget);
+      expect(find.text('Social'), findsOneWidget);
+
+      await tester.tap(find.text('Workplace'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Client Call Follow-Up'), findsOneWidget);
+      expect(find.text('Group Science Project'), findsNothing);
+
+      await tester.scrollUntilVisible(
+        find.text('Please send them to Priya or me.'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Please send them to Priya or me.'));
+      await tester.pumpAndSettle();
+      expect(find.text('Natural reply!'), findsOneWidget);
     });
   });
 }

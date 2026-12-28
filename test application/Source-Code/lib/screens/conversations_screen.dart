@@ -4,6 +4,7 @@ import '../models/conversation_lesson.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import 'conversation_detail_screen.dart';
+import 'situation_conversations_screen.dart';
 
 /// Filterable library of everyday conversations demonstrating natural pronoun use.
 class ConversationsScreen extends StatefulWidget {
@@ -159,6 +160,53 @@ class _ConversationsScreenState extends State<ConversationsScreen> {
                       const SizedBox(width: 8),
                     ],
                   ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                child: Material(
+                  color: colorScheme.secondaryContainer.withAlpha(160),
+                  borderRadius: BorderRadius.circular(16),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) =>
+                              const SituationConversationsScreen(),
+                        ),
+                      );
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.public_rounded,
+                            color: colorScheme.onSecondaryContainer,
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'School, Home, Workplace & Social Practice',
+                              style: theme.textTheme.labelLarge?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: colorScheme.onSecondaryContainer,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
               ),
               Expanded(
