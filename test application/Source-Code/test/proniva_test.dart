@@ -1,0 +1,938 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:proniva/app.dart';
+import 'package:proniva/data/beginner_tutorial_data.dart';
+import 'package:proniva/data/conversations_data.dart';
+import 'package:proniva/data/daily_exercises_data.dart';
+import 'package:proniva/data/pronoun_game_data.dart';
+import 'package:proniva/data/pronoun_topics_data.dart';
+import 'package:proniva/data/sentence_corrections_data.dart';
+import 'package:proniva/models/app_settings.dart';
+import 'package:proniva/models/daily_exercise.dart';
+import 'package:proniva/models/game_score.dart';
+import 'package:proniva/models/learning_recommendation.dart';
+import 'package:proniva/models/practice_attempt.dart';
+import 'package:proniva/models/pronoun_topic.dart';
+import 'package:proniva/screens/beginner_tutorial_screen.dart';
+import 'package:proniva/screens/conversation_detail_screen.dart';
+import 'package:proniva/screens/game_play_screen.dart';
+import 'package:proniva/screens/progress_screen.dart';
+import 'package:proniva/screens/recommendations_screen.dart';
+import 'package:proniva/screens/sentence_correction_screen.dart';
+import 'package:proniva/services/storage_service.dart';
+import 'package:proniva/state/app_state.dart';
+
+void main() {
+  group('Models', () {
+    test('AppSettings serializes and restores JSON accurately', () {
+      const original = AppSettings(
+        themeMode: ThemeMode.dark,
+        largeTextEnabled: true,
+        hasCompletedTutorial: true,
+      );
+      final restored = AppSettings.fromJson(original.toJson());
+      expect(restored, equals(original));
+    });
+
+    test('PracticeAttempt serializes and calculates quiz mastery', () {
+      final attempt = PracticeAttempt(
+        id: 'attempt-1',
+        topicId: 'personal',
+        topicTitle: 'Personal Pronouns',
+        mode: PracticeMode.quiz,
+        score: 3,
+        totalQuestions: 4,
+        confidenceRating: 4,
+        practiceNote: '',
+        completedAt: DateTime(2026, 12, 21, 10, 30),
+      );
+      final restored = PracticeAttempt.fromJson(attempt.toJson());
+      expect(restored.topicId, 'personal');
+      expect(restored.percentage, 75);
+      expect(restored.normalizedMastery, closeTo(0.75, 0.001));
+    });
+
+    test('GameScoreRecord serializes JSON and computes XP', () {
+      final record = GameScoreRecord(
+        id: 'score-1',
+        mode: GameModeKind.typeMatcher,
+        score: 80,
+        bestCombo: 4,
+        accuracyPercent: 100,
+        roundsPlayed: 6,
+        playedAt: DateTime(2026, 12, 21, 13, 10),
+      );
+      final restored = GameScoreRecord.fromJson(record.toJson());
+      expect(restored.mode, GameModeKind.typeMatcher);
+      expect(restored.score, 80);
+      expect(restored.xpEarned, 70);
+    });
+  });
+
+  group('Pronoun curriculum data', () {
+    test('includes 8 distinct pronoun types with 4 questions each (32 total)',
+        () {
+      expect(kPronounTopics.length, 8);
+      final ids = kPronounTopics.map((t) => t.id).toSet();
+      expect(ids.length, 8);
+      var totalQuestions = 0;
+      for (final topic in kPronounTopics) {
+        expect(topic.explanation, isNotEmpty);
+        expect(topic.commonPronouns, isNotEmpty);
+        expect(topic.keyRules, isNotEmpty);
+        expect(topic.examples, isNotEmpty);
+        expect(topic.questions.length, 4);
+        totalQuestions += topic.questions.length;
+      }
+      expect(totalQuestions, 32);
+    });
+
+    test('buildMixedQuizTopic selects balanced unique questions across types',
+        () {
+      final mixed = buildMixedQuizTopic(questionCount: 8, seed: 42);
+      expect(mixed.id, 'mixed');
+      expect(mixed.questions.length, 8);
+      expect(mixed.questions.map((q) => q.id).toSet().length, 8);
+      expect(mixed.questions.map((q) => q.topicId).toSet().length, 8);
+    });
+    test('includes 7 daily practice sets with 21 varied exercises', () {
+      expect(kDailyPracticeSets.length, 7);
+      var totalExercises = 0;
+      for (final set in kDailyPracticeSets) {
+        expect(set.exercises.length, 3);
+        expect(
+          set.exercises.map((e) => e.kind).toSet(),
+          {
+            DailyExerciseKind.fixSentence,
+            DailyExerciseKind.chooseInContext,
+            DailyExerciseKind.communicationPrompt,
+          },
+        );
+        for (final ex in set.exercises) {
+          expect(ex.explanation, isNotEmpty);
+          expect(ex.communicationTip, isNotEmpty);
+          if (ex.isMultipleChoice) {
+            expect(ex.options.length, greaterThanOrEqualTo(3));
+          } else {
+            expect(ex.targetPronouns, isNotEmpty);
+            expect(ex.sampleAnswer, isNotEmpty);
+          }
+          totalExercises++;
+        }
+      }
+      expect(totalExercises, 21);
+    });
+
+    test('provides valid activity pools for all 3 Pronoun Arcade mini-games',
+        () {
+      expect(kTypeMatcherRounds.length, 12);
+      expect(kFixItFastRounds.length, 12);
+      expect(kWordHuntRounds.length, 8);
+
+      for (final round in kTypeMatcherRounds) {
+        expect(round.highlightedWord, isNotNull);
+        expect(round.correctIndex, inInclusiveRange(0, round.options.length - 1));
+      }
+      for (final round in kFixItFastRounds) {
+        expect(round.correctIndex, inInclusiveRange(0, round.options.length - 1));
+      }
+      for (final puzzle in kWordHuntRounds) {
+        expect(puzzle.pronounIndices, isNotEmpty);
+        for (final idx in puzzle.pronounIndices) {
+          expect(idx, inInclusiveRange(0, puzzle.tokens.length - 1));
+        }
+      }
+    });
+
+    test('includes 7 colorful beginner tutorial slides and 3 warm-up questions',
+        () {
+      expect(kBeginnerTutorialSlides.length, 7);
+      for (final slide in kBeginnerTutorialSlides) {
+        expect(slide.title, isNotEmpty);
+        expect(slide.explanation, isNotEmpty);
+        expect(slide.quickTip, isNotEmpty);
+        expect(slide.examples, isNotEmpty);
+      }
+      expect(kTutorialWarmupQuestions.length, 3);
+      for (final q in kTutorialWarmupQuestions) {
+        expect(q.correctIndex, inInclusiveRange(0, q.options.length - 1));
+      }
+    });
+
+    test('includes 6 everyday conversation lessons with reply challenges', () {
+      expect(kConversationLessons.length, 6);
+      final ids = kConversationLessons.map((l) => l.id).toSet();
+      expect(ids.length, 6);
+      for (final lesson in kConversationLessons) {
+        expect(lesson.lines.length, greaterThanOrEqualTo(4));
+        expect(lesson.pronounTypes, isNotEmpty);
+        expect(lesson.naturalTip, isNotEmpty);
+        expect(
+          lesson.replyChallenge.correctIndex,
+          inInclusiveRange(0, lesson.replyChallenge.options.length - 1),
+        );
+      }
+    });
+
+    test('includes 12 valid sentence correction items with clean fixes', () {
+      expect(kSentenceCorrectionItems.length, 12);
+      final ids = kSentenceCorrectionItems.map((i) => i.id).toSet();
+      expect(ids.length, 12);
+      for (final item in kSentenceCorrectionItems) {
+        expect(item.mistakeIndex, inInclusiveRange(0, item.tokens.length - 1));
+        expect(
+          item.correctOptionIndex,
+          inInclusiveRange(0, item.options.length - 1),
+        );
+        expect(
+          item.correctedSentence,
+          isNot(equals(item.originalSentence)),
+        );
+        expect(item.explanation, isNotEmpty);
+      }
+    });
+  });
+
+  group('AppState', () {
+    test('filters topics by search query and category', () async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      state.setSearchQuery('mine');
+      expect(state.filteredTopics.map((t) => t.id), ['possessive']);
+
+      state.clearFilters();
+      state.setCategoryFilter(PronounCategory.special);
+      expect(
+        state.filteredTopics.map((t) => t.id).toList(),
+        ['indefinite', 'reciprocal'],
+      );
+    });
+
+    test('records attempts, detects pronouns, and updates mastery', () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      final detected = state.detectPronounsInText(
+        'reciprocal',
+        'Both friends helped each other during finals.',
+      );
+      expect(detected, contains('each other'));
+
+      final now = DateTime.now();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'q1',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns',
+          mode: PracticeMode.quiz,
+          score: 4,
+          totalQuestions: 4,
+          confidenceRating: 5,
+          practiceNote: '',
+          completedAt: now,
+        ),
+      );
+
+      expect(state.attempts.length, 1);
+      expect(state.masteryForTopic('personal'), 1.0);
+      expect(state.isTopicMastered('personal'), isTrue);
+      expect(state.topicsMasteredCount, 1);
+      expect(state.averageQuizAccuracy, 100);
+      expect(state.practiceStreakDays, 1);
+
+      await state.clearAllProgress();
+      expect(state.attempts, isEmpty);
+      expect(state.topicsMasteredCount, 0);
+    });
+
+    test('tracks daily exercise completions and updates streak', () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      final set = kDailyPracticeSets.first;
+      final dayKey = state.todayDayKey;
+      expect(state.completedCountForSet(dayKey, set), 0);
+      expect(state.isDailySetComplete(dayKey, set), isFalse);
+
+      for (final ex in set.exercises) {
+        await state.completeDailyExercise(
+          ex,
+          dayKey: dayKey,
+          isCorrect: true,
+          responseNote: ex.isMultipleChoice ? '' : ex.sampleAnswer,
+        );
+      }
+
+      expect(state.completedCountForSet(dayKey, set), 3);
+      expect(state.isDailySetComplete(dayKey, set), isTrue);
+      expect(state.practiceStreakDays, 1);
+      expect(
+        state.attempts.every((a) => a.mode == PracticeMode.dailyExercise),
+        isTrue,
+      );
+
+      await state.clearAllProgress();
+      expect(state.completedCountForSet(dayKey, set), 0);
+    });
+
+    test('records game scores, detects new high scores, and levels up XP',
+        () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      expect(state.playerLevel, 1);
+      final firstRun = GameScoreRecord(
+        id: 'g1',
+        mode: GameModeKind.typeMatcher,
+        score: 90,
+        bestCombo: 5,
+        accuracyPercent: 100,
+        roundsPlayed: 6,
+        playedAt: DateTime.now(),
+      );
+      final isFirstBest = await state.recordGameScore(firstRun);
+      expect(isFirstBest, isTrue);
+      expect(state.highScoreForGame(GameModeKind.typeMatcher), 90);
+      expect(state.totalGameXp, firstRun.xpEarned);
+      expect(state.attempts.first.mode, PracticeMode.game);
+
+      final secondRun = GameScoreRecord(
+        id: 'g2',
+        mode: GameModeKind.typeMatcher,
+        score: 120,
+        bestCombo: 6,
+        accuracyPercent: 100,
+        roundsPlayed: 6,
+        playedAt: DateTime.now(),
+      );
+      final isSecondBest = await state.recordGameScore(secondRun);
+      expect(isSecondBest, isTrue);
+      expect(state.highScoreForGame(GameModeKind.typeMatcher), 120);
+      expect(state.playerLevel, greaterThanOrEqualTo(2));
+      expect(state.topGameScores.first.score, 120);
+
+      await state.clearAllProgress();
+      expect(state.gameScores, isEmpty);
+      expect(state.totalGameXp, 0);
+    });
+
+    test('persists beginner tutorial completion in AppSettings', () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      expect(state.settings.hasCompletedTutorial, isFalse);
+      await state.markTutorialCompleted();
+      expect(state.settings.hasCompletedTutorial, isTrue);
+      expect((await storage.loadSettings()).hasCompletedTutorial, isTrue);
+    });
+
+    test('tracks completed everyday conversations and clears them on reset',
+        () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      final cafe = kConversationLessons.first;
+      expect(state.completedConversationsCount, 0);
+      expect(state.isConversationCompleted(cafe.id), isFalse);
+
+      await state.completeConversation(cafe, isCorrect: true);
+      expect(state.completedConversationsCount, 1);
+      expect(state.isConversationCompleted(cafe.id), isTrue);
+      expect(state.attempts.first.mode, PracticeMode.conversation);
+
+      await state.clearAllProgress();
+      expect(state.completedConversationsCount, 0);
+      expect(await storage.loadCompletedConversations(), isEmpty);
+    });
+
+    test(
+        'computes weekly activity, overall progress, and achievement unlocks',
+        () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      expect(state.unlockedAchievementsCount, 0);
+      expect(state.overallLearningScore, 0);
+      expect(state.weeklyActivityCounts.length, 7);
+
+      await state.markTutorialCompleted();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'quiz-badge-1',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns',
+          mode: PracticeMode.quiz,
+          score: 4,
+          totalQuestions: 4,
+          confidenceRating: 5,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+      await state.completeConversation(kConversationLessons.first, isCorrect: true);
+
+      // Should unlock: First Steps, Visual Starter, Quiz Whiz (3 badges).
+      expect(state.weeklyActivityCounts.last, 2);
+      expect(state.totalAttemptsThisWeek, 2);
+      expect(state.overallLearningScore, greaterThan(0));
+      expect(state.unlockedAchievementsCount, 3);
+      expect(
+        state.achievements.where((b) => b.isUnlocked).map((b) => b.id).toSet(),
+        {'first-steps', 'visual-starter', 'quiz-whiz'},
+      );
+    });
+
+    test('prioritizes weak pronoun topics in personalized recommendations',
+        () async {
+      final storage = InMemoryStorageService();
+      final state = AppState(storageService: storage);
+      await state.initialize();
+
+      // New learner gets tutorial recommendation first.
+      expect(
+        state.recommendations.first.actionKind,
+        RecommendationActionKind.tutorial,
+      );
+
+      // Simulate struggling on Reflexive Pronouns (1/4 = 25%).
+      await state.markTutorialCompleted();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'weak-ref',
+          topicId: 'reflexive',
+          topicTitle: 'Reflexive Pronouns',
+          mode: PracticeMode.quiz,
+          score: 1,
+          totalQuestions: 4,
+          confidenceRating: 2,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      final insight = state.learnerInsight;
+      expect(insight.readinessLabel, 'Targeted Practice');
+      expect(insight.focusTopics, contains('Reflexive Pronouns'));
+
+      final topRec = state.recommendations.first;
+      expect(topRec.priority, RecommendationPriority.high);
+      expect(topRec.topicId, 'reflexive');
+      expect(topRec.actionKind, RecommendationActionKind.topicLesson);
+    });
+  });
+
+  group('Proniva widget flows', () {
+    testWidgets('navigates across bottom tabs and opens a pronoun lesson',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Proniva'), findsOneWidget);
+      expect(find.text('Welcome to Proniva'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Pronoun of the Day'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Pronoun of the Day'), findsOneWidget);
+
+      await tester.tap(find.text('Learn'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Personal Pronouns'), findsOneWidget);
+      await tester.tap(find.text('Personal Pronouns'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Common Words'), findsOneWidget);
+      expect(find.text('Everyday Examples'), findsOneWidget);
+    });
+
+    testWidgets('completes a guided practice sentence and shows it in Progress',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Practice'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Record Practice'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField),
+        'Maya and I finished the project together.',
+      );
+      await tester.pump();
+      expect(find.textContaining('Detected:'), findsOneWidget);
+
+      await tester.tap(find.text('Save Practice Session'));
+      await tester.pumpAndSettle();
+      expect(find.text('Practice Saved!'), findsOneWidget);
+
+      await tester.tap(find.text('View Progress'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your Progress'), findsOneWidget);
+      expect(
+        find.text('"Maya and I finished the project together."'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets(
+        'runs topic quiz with hint, instant feedback, and answer review',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Practice'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Start Topic Quiz'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Start Topic Quiz'));
+      await tester.pumpAndSettle();
+
+      // Hint toggle reveals a quick rule before answering.
+      expect(find.text('Question 1 of 4'), findsOneWidget);
+      await tester.tap(find.text('Hint'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hide hint'), findsOneWidget);
+
+      // Q1: correct answer is "I" -> instant feedback appears immediately.
+      await tester.tap(find.text('I'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nice work!'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Next Question'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Next Question'));
+      await tester.pumpAndSettle();
+
+      // Q2: intentionally pick a wrong answer to verify corrective feedback.
+      await tester.tap(find.text('we'));
+      await tester.pumpAndSettle();
+      expect(find.text('Good try — here is why:'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Next Question'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Next Question'));
+      await tester.pumpAndSettle();
+
+      // Q3: correct answer is "it".
+      await tester.tap(find.text('it'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Next Question'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Next Question'));
+      await tester.pumpAndSettle();
+
+      // Q4: correct answer is "me".
+      await tester.tap(find.text('me'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Finish & See Review'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Finish & See Review'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Quiz Complete!'), findsOneWidget);
+      expect(find.text('3/4'), findsOneWidget);
+      expect(find.text('Retry Missed (1)'), findsOneWidget);
+      expect(find.text('Answer Review'), findsOneWidget);
+      expect(state.attempts.length, 1);
+      expect(state.attempts.first.score, 3);
+    });
+
+    testWidgets(
+        'opens Daily Practice from Home and completes a Grammar Fix exercise',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text("Today's Daily Practice"),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text("Today's Daily Practice"));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Daily Practice'), findsOneWidget);
+      expect(find.text('0/3 done'), findsOneWidget);
+
+      final todayFirst = state.todaysDailySet.exercises.first;
+      final correctOption = todayFirst.options[todayFirst.correctIndex];
+      await tester.scrollUntilVisible(
+        find.text(correctOption),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text(correctOption));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Spot on!'), findsOneWidget);
+      expect(find.text('1/3 done'), findsOneWidget);
+      expect(state.attempts.length, 1);
+      expect(state.attempts.first.mode, PracticeMode.dailyExercise);
+    });
+
+    testWidgets('plays a Word Hunt mini-game round and updates live score',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      final expectedFirst = buildWordHuntRounds(count: 5, seed: 7).first;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GamePlayScreen(
+            appState: state,
+            mode: GameModeKind.wordHunt,
+            seed: 7,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('0 pts'), findsOneWidget);
+      for (final idx in expectedFirst.pronounIndices) {
+        await tester.tap(find.text(expectedFirst.tokens[idx]));
+        await tester.pump();
+      }
+
+      await tester.tap(
+        find.text('Check Words (${expectedFirst.pronounIndices.length} selected)'),
+      );
+      await tester.pumpAndSettle();
+
+      final expectedPts = expectedFirst.pronounIndices.length * 10;
+      expect(find.text('$expectedPts pts'), findsOneWidget);
+      expect(find.text('Found them all! +$expectedPts pts'), findsOneWidget);
+    });
+
+    testWidgets(
+        'walks through Beginner Tutorial slides and completes warm-up check',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BeginnerTutorialScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('What Is a Pronoun?'), findsOneWidget);
+      expect(find.text('Maya'), findsOneWidget);
+      expect(find.text('she'), findsOneWidget);
+
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      expect(find.text('Why Do We Use Them?'), findsOneWidget);
+      expect(find.text('WITHOUT PRONOUNS'), findsOneWidget);
+      expect(find.text('WITH PRONOUNS'), findsOneWidget);
+
+      await tester.tap(find.text('Try Quiz'));
+      await tester.pumpAndSettle();
+      expect(find.text('Mini Warm-Up Check'), findsOneWidget);
+
+      await tester.tap(find.text('it'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('This'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('This'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('mine').last,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('mine').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tutorial Complete! (3/3)'), findsOneWidget);
+      expect(state.settings.hasCompletedTutorial, isTrue);
+    });
+
+    testWidgets(
+        'steps through an everyday conversation and answers Your Turn to Reply',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      final cafe = kConversationLessons.first;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: ConversationDetailScreen(
+            appState: state,
+            lesson: cafe,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Ordering at a Cafe'), findsOneWidget);
+      await tester.tap(find.text('Step by Step'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Next Line (1/'), findsOneWidget);
+
+      await tester.tap(find.text('Full Dialogue'));
+      await tester.pumpAndSettle();
+
+      final correctReply =
+          cafe.replyChallenge.options[cafe.replyChallenge.correctIndex];
+      await tester.scrollUntilVisible(
+        find.text(correctReply),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text(correctReply));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Sounds very natural!'), findsOneWidget);
+      expect(state.isConversationCompleted(cafe.id), isTrue);
+    });
+
+    testWidgets(
+        'renders Progress Dashboard with chart, achievements, and history filter',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      await state.markTutorialCompleted();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'q-dash-1',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns Quiz',
+          mode: PracticeMode.quiz,
+          score: 4,
+          totalQuestions: 4,
+          confidenceRating: 5,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+      await state.completeConversation(
+        kConversationLessons.first,
+        isCorrect: true,
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ProgressScreen(appState: state),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Overall Progress'), findsOneWidget);
+      expect(find.text('Last 7 Days'), findsOneWidget);
+      expect(find.text('Learning Milestones'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Achievements'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('3 of 8 unlocked'), findsOneWidget);
+      expect(find.text('First Steps'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Saved History'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Dialogues'));
+      await tester.pumpAndSettle();
+      expect(find.text('Dialogue: Ordering at a Cafe'), findsOneWidget);
+      expect(find.text('Personal Pronouns Quiz'), findsNothing);
+    });
+
+    testWidgets(
+        'shows Personalized Study Plan tailored to weak and strong topics',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      await state.markTutorialCompleted();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'plan-weak',
+          topicId: 'reflexive',
+          topicTitle: 'Reflexive Pronouns',
+          mode: PracticeMode.quiz,
+          score: 2,
+          totalQuestions: 4,
+          confidenceRating: 3,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'plan-strong',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns',
+          mode: PracticeMode.quiz,
+          score: 4,
+          totalQuestions: 4,
+          confidenceRating: 5,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: RecommendationsScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your Study Plan'), findsOneWidget);
+      expect(find.text('Targeted Practice'), findsOneWidget);
+      expect(find.text('Focus Areas to Strengthen'), findsOneWidget);
+      expect(find.text('Your Strengths'), findsOneWidget);
+      expect(find.text('Retry Reflexive Pronouns Quiz'), findsOneWidget);
+    });
+
+    testWidgets(
+        'identifies a pronoun mistake and corrects it in Sentence Correction',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      final item = kSentenceCorrectionItems.first; // "Me and Sara walked to the library."
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SentenceCorrectionScreen(
+            appState: state,
+            customItems: [item],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Step 1: Tap the pronoun mistake in this sentence'),
+        findsOneWidget,
+      );
+
+      // Tap wrong word first to verify gentle coaching.
+      await tester.tap(find.text('Sara'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Not that word — look closely at the pronouns in the sentence!',
+        ),
+        findsOneWidget,
+      );
+
+      // Tap the actual pronoun mistake ("Me").
+      await tester.tap(find.text('Me'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Great catch! Now pick the correct word:'),
+        findsOneWidget,
+      );
+
+      // Choose the right replacement ("I").
+      await tester.tap(find.text('I'));
+      await tester.pumpAndSettle();
+      expect(find.text('Corrected cleanly!'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Finish & Review Fixes'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Finish & Review Fixes'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Corrections Complete!'), findsOneWidget);
+      expect(find.text('Before & After Review'), findsOneWidget);
+      expect(state.attempts.length, 1);
+      expect(state.attempts.first.mode, PracticeMode.sentenceCorrection);
+      expect(state.attempts.first.score, 1);
+    });
+
+    testWidgets(
+        'renders modern homepage with welcome section, learning options, and navigation bar',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpAndSettle();
+
+      // Welcome section
+      expect(find.text('Welcome to Proniva'), findsOneWidget);
+      expect(
+        find.text('Master pronouns in everyday communication'),
+        findsOneWidget,
+      );
+      expect(find.text('Start Learning'), findsOneWidget);
+      expect(find.text('Daily Practice'), findsOneWidget);
+
+      // Navigation bar
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.text('Home'), findsOneWidget);
+      expect(find.text('Learn'), findsOneWidget);
+      expect(find.text('Practice'), findsOneWidget);
+      expect(find.text('Progress'), findsOneWidget);
+
+      // Tapping Start Learning switches to the Learn tab
+      await tester.tap(find.text('Start Learning'));
+      await tester.pumpAndSettle();
+      expect(find.text('Learn Pronouns'), findsOneWidget);
+
+      // Switch back to Home and verify Learning Options section
+      await tester.tap(find.text('Home'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Pronoun Lessons'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Learning Options'), findsOneWidget);
+      expect(find.text('Pronoun Lessons'), findsOneWidget);
+      expect(find.text('Study Plan'), findsOneWidget);
+    });
+  });
+}

@@ -1,0 +1,202 @@
+import 'package:flutter/material.dart';
+
+import '../state/app_state.dart';
+import 'home_screen.dart';
+import 'learn_screen.dart';
+import 'practice_screen.dart';
+import 'progress_screen.dart';
+
+/// Main scaffold hosting the 4-tab NavigationBar and quick appearance settings.
+class AppShell extends StatelessWidget {
+  const AppShell({
+    super.key,
+    required this.appState,
+  });
+
+  final AppState appState;
+
+  static const List<String> _titles = [
+    'Proniva',
+    'Learn Pronouns',
+    'Practice',
+    'Your Progress',
+  ];
+
+  void _openSettingsSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        return ListenableBuilder(
+          listenable: appState,
+          builder: (context, _) {
+            final theme = Theme.of(context);
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Display & Accessibility',
+                      style: theme.textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Personalize how Proniva looks. Changes save offline automatically.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Theme',
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: SegmentedButton<ThemeMode>(
+                        segments: const [
+                          ButtonSegment(
+                            value: ThemeMode.system,
+                            label: Text('System'),
+                            icon: Icon(Icons.brightness_auto_rounded),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.light,
+                            label: Text('Light'),
+                            icon: Icon(Icons.light_mode_rounded),
+                          ),
+                          ButtonSegment(
+                            value: ThemeMode.dark,
+                            label: Text('Dark'),
+                            icon: Icon(Icons.dark_mode_rounded),
+                          ),
+                        ],
+                        selected: {appState.settings.themeMode},
+                        onSelectionChanged: (selection) {
+                          appState.setThemeMode(selection.first);
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Large Text Mode'),
+                      subtitle: const Text(
+                        'Increases reading size across explanations and quizzes',
+                      ),
+                      value: appState.settings.largeTextEnabled,
+                      onChanged: (value) {
+                        appState.setLargeTextEnabled(value);
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: appState,
+      builder: (context, _) {
+        final tabIndex = appState.selectedTabIndex;
+
+        final screens = [
+          HomeScreen(appState: appState),
+          LearnScreen(appState: appState),
+          PracticeScreen(appState: appState),
+          ProgressScreen(appState: appState),
+        ];
+
+        return Scaffold(
+          appBar: AppBar(
+            title: Row(
+              children: [
+                if (tabIndex == 0) ...[
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(
+                      Icons.auto_stories_rounded,
+                      size: 18,
+                      color: Theme.of(context).colorScheme.onPrimaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                ],
+                Text(
+                  _titles[tabIndex],
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            actions: [
+              IconButton(
+                tooltip: 'Display & accessibility settings',
+                icon: const Icon(Icons.tune_rounded),
+                onPressed: () => _openSettingsSheet(context),
+              ),
+              const SizedBox(width: 4),
+            ],
+          ),
+          body: IndexedStack(
+            index: tabIndex,
+            children: screens,
+          ),
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: Theme.of(context)
+                      .colorScheme
+                      .outlineVariant
+                      .withAlpha(110),
+                ),
+              ),
+            ),
+            child: NavigationBar(
+              selectedIndex: tabIndex,
+              onDestinationSelected: appState.setTab,
+              destinations: const [
+                NavigationDestination(
+                  icon: Icon(Icons.home_outlined),
+                  selectedIcon: Icon(Icons.home_rounded),
+                  label: 'Home',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.menu_book_outlined),
+                  selectedIcon: Icon(Icons.menu_book_rounded),
+                  label: 'Learn',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.edit_note_outlined),
+                  selectedIcon: Icon(Icons.edit_note_rounded),
+                  label: 'Practice',
+                ),
+                NavigationDestination(
+                  icon: Icon(Icons.insights_outlined),
+                  selectedIcon: Icon(Icons.insights_rounded),
+                  label: 'Progress',
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
