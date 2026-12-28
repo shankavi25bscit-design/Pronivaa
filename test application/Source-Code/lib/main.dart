@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
 import 'app.dart';
-import 'services/storage_service.dart';
+import 'services/database_service.dart';
 import 'state/app_state.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final storageService = SharedPreferencesStorageService();
-  final appState = AppState(storageService: storageService);
+  final databaseService = PronivaDatabaseService();
+  final appState = AppState(storageService: databaseService);
   await appState.initialize();
 
   runApp(PronivaApp(appState: appState));

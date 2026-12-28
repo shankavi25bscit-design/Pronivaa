@@ -110,6 +110,33 @@ class AppShell extends StatelessWidget {
                         appState.setHighContrastEnabled(value);
                       },
                     ),
+                    const SizedBox(height: 8),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.storage_rounded,
+                            size: 18,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Local Database Active · ${appState.attempts.length} sessions · ${appState.bookmarkedTopicIds.length} bookmarks · ${appState.unlockedAchievementsCount} badges',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const Divider(height: 24),
                     Row(
                       children: [

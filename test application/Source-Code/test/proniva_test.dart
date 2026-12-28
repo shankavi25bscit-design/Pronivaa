@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:proniva/app.dart';
 import 'package:proniva/data/advanced_mode_data.dart';
 import 'package:proniva/data/beginner_mode_data.dart';
@@ -28,6 +29,7 @@ import 'package:proniva/screens/pronunciation_studio_screen.dart';
 import 'package:proniva/screens/search_screen.dart';
 import 'package:proniva/screens/situation_conversations_screen.dart';
 import 'package:proniva/services/auth_security.dart';
+import 'package:proniva/services/database_service.dart';
 import 'package:proniva/services/pronoun_search_service.dart';
 import 'package:proniva/services/pronunciation_service.dart';
 import 'package:proniva/widgets/pronoun_learning_cards.dart';
@@ -1994,6 +1996,49 @@ void main() {
       expect(state.attempts.length, 1);
       expect(state.attempts.first.topicId, 'final-assessment');
       expect(state.attempts.first.score, 8);
+    });
+
+    test(
+        'PronivaDatabaseService persists user accounts, learning progress, quiz scores, bookmarks, and achievements',
+        () async {
+      SharedPreferences.setMockInitialValues({});
+      final db = PronivaDatabaseService();
+      final state = AppState(storageService: db);
+      await state.initialize();
+
+      await state.registerUser(
+        fullName: 'Alex Morgan',
+        email: 'alex@example.com',
+        password: 'Password123',
+      );
+      await state.toggleBookmark('personal');
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'db-quiz-1',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns',
+          mode: PracticeMode.quiz,
+          score: 4,
+          totalQuestions: 4,
+          confidenceRating: 5,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      final summary = await db.getSummary();
+      expect(summary.usersCount, 1);
+      expect(summary.progressCount, 1);
+      expect(summary.quizScoresCount, 1);
+      expect(summary.bookmarksCount, 1);
+      expect(summary.achievementsCount, greaterThanOrEqualTo(1));
+
+      // Reload from a fresh AppState backed by the same database
+      final reloaded = AppState(storageService: PronivaDatabaseService());
+      await reloaded.initialize();
+      expect(reloaded.currentUser?.email, 'alex@example.com');
+      expect(reloaded.isTopicBookmarked('personal'), isTrue);
+      expect(reloaded.attempts.length, 1);
     });
   });
 }

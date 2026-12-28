@@ -114,6 +114,7 @@ class AppState extends ChangeNotifier {
     final loadedUsers = List<AuthUser>.of(await _storage.loadUsers());
     final activeEmail = await _storage.loadCurrentUserEmail();
     final loadedBookmarks = await _storage.loadBookmarkedTopicIds();
+    await _storage.loadUnlockedAchievementIds();
 
     loadedAttempts.sort((a, b) => b.completedAt.compareTo(a.completedAt));
     loadedScores.sort((a, b) => b.playedAt.compareTo(a.playedAt));
@@ -342,13 +343,21 @@ class AppState extends ChangeNotifier {
     );
     _attempts = [attempt, ..._attempts];
     await _storage.saveAttempts(_attempts);
+    await _syncAchievements();
     notifyListeners();
   }
 
   Future<void> recordAttempt(PracticeAttempt attempt) async {
     _attempts = [attempt, ..._attempts];
     await _storage.saveAttempts(_attempts);
+    await _syncAchievements();
     notifyListeners();
+  }
+
+  Future<void> _syncAchievements() async {
+    final unlockedIds =
+        achievements.where((b) => b.isUnlocked).map((b) => b.id).toList();
+    await _storage.saveUnlockedAchievementIds(unlockedIds);
   }
 
   /// Total XP earned across all saved Pronoun Arcade runs.
