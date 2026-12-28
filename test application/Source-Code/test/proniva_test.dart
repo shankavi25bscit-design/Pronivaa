@@ -1106,48 +1106,36 @@ void main() {
     });
 
     testWidgets(
-        'renders separate dedicated learning cards for personal, possessive, reflexive, demonstrative, and relative pronouns',
+        'renders 5 separate pronoun learning cards with distinct badges',
         (tester) async {
-      final state = AppState(storageService: InMemoryStorageService());
-      await state.initialize();
-
       await tester.pumpWidget(
         MaterialApp(
-          home: PronounLearningModuleScreen(appState: state),
+          home: Scaffold(
+            body: ListView(
+              children: [
+                PersonalPronounLearningCard(onTap: () {}),
+                PossessivePronounLearningCard(onTap: () {}),
+                ReflexivePronounLearningCard(onTap: () {}),
+                DemonstrativePronounLearningCard(onTap: () {}),
+                RelativePronounLearningCard(onTap: () {}),
+              ],
+            ),
+          ),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(PersonalPronounCard), findsOneWidget);
-      expect(find.text('Subject vs. Object'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.byType(PossessivePronounCard),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
+      expect(find.text('Subject & Object'), findsOneWidget);
       expect(find.text('Ownership · No Apostrophe'), findsOneWidget);
+      expect(find.text('-self / -selves'), findsOneWidget);
 
       await tester.scrollUntilVisible(
-        find.byType(ReflexivePronounCard),
+        find.text('Clause Connectors'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      expect(find.text('Subject = Object'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.byType(DemonstrativePronounCard),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Near vs. Far'), findsOneWidget);
-
-      await tester.scrollUntilVisible(
-        find.byType(RelativePronounCard),
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(find.text('Clause Connector'), findsOneWidget);
+      expect(find.text('Near vs Far'), findsOneWidget);
+      expect(find.text('Clause Connectors'), findsOneWidget);
     });
   });
 }

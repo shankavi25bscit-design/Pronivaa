@@ -157,38 +157,75 @@ class _PronounLearningModuleScreenState
           ),
           const SizedBox(height: 16),
 
-          // 3. Learning Module Unit Cards
+          // 3. Five Separate Learning Cards (when viewing all types)
+          if (_selectedUnitId == null) ...[
+            Text(
+              'Core Pronoun Learning Cards',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+            PersonalPronounLearningCard(
+              onTap: () {
+                final topic = _findTopic('personal');
+                if (topic != null) _openTopic(context, topic);
+              },
+            ),
+            const SizedBox(height: 12),
+            PossessivePronounLearningCard(
+              onTap: () {
+                final topic = _findTopic('possessive');
+                if (topic != null) _openTopic(context, topic);
+              },
+            ),
+            const SizedBox(height: 12),
+            ReflexivePronounLearningCard(
+              onTap: () {
+                final topic = _findTopic('reflexive');
+                if (topic != null) _openTopic(context, topic);
+              },
+            ),
+            const SizedBox(height: 12),
+            DemonstrativePronounLearningCard(
+              onTap: () {
+                final topic = _findTopic('demonstrative');
+                if (topic != null) _openTopic(context, topic);
+              },
+            ),
+            const SizedBox(height: 12),
+            RelativePronounLearningCard(
+              onTap: () {
+                final topic = _findTopic('relative');
+                if (topic != null) _openTopic(context, topic);
+              },
+            ),
+            const SizedBox(height: 22),
+            Text(
+              'Detailed Definitions & Examples',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 10),
+          ],
+
+          // 4. Learning Module Unit Cards
           for (final unit in visibleUnits) ...[
-            _buildUnitCard(context, unit),
+            _LearningUnitCard(
+              unit: unit,
+              onPracticeTopic: () {
+                final topic = _findTopic(unit.topicId);
+                if (topic != null) {
+                  _openTopic(context, topic);
+                }
+              },
+            ),
             const SizedBox(height: 14),
           ],
         ],
       ),
     );
-  }
-
-  Widget _buildUnitCard(BuildContext context, LearningModuleUnit unit) {
-    void onPractice() {
-      final topic = _findTopic(unit.topicId);
-      if (topic != null) {
-        _openTopic(context, topic);
-      }
-    }
-
-    switch (unit.topicId) {
-      case 'personal':
-        return PersonalPronounCard(unit: unit, onPracticeTopic: onPractice);
-      case 'possessive':
-        return PossessivePronounCard(unit: unit, onPracticeTopic: onPractice);
-      case 'reflexive':
-        return ReflexivePronounCard(unit: unit, onPracticeTopic: onPractice);
-      case 'demonstrative':
-        return DemonstrativePronounCard(unit: unit, onPracticeTopic: onPractice);
-      case 'relative':
-        return RelativePronounCard(unit: unit, onPracticeTopic: onPractice);
-      default:
-        return _LearningUnitCard(unit: unit, onPracticeTopic: onPractice);
-    }
   }
 }
 
