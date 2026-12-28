@@ -1554,5 +1554,64 @@ void main() {
       await tester.ensureVisible(find.text('Sharp grammar!'));
       expect(find.text('Sharp grammar!'), findsOneWidget);
     });
+
+    testWidgets(
+        'ProgressScreen renders personalized dashboard with completed lessons, quiz scores, achievements, and learning progress',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      await state.registerUser(
+        fullName: 'Alex Morgan',
+        email: 'alex@example.com',
+        password: 'Password123',
+      );
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'dash-quiz-1',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns',
+          mode: PracticeMode.quiz,
+          score: 4,
+          totalQuestions: 4,
+          confidenceRating: 5,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: ProgressScreen(appState: state),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text("Alex Morgan's Dashboard"), findsOneWidget);
+      expect(find.text('100%'), findsWidgets);
+
+      await tester.scrollUntilVisible(
+        find.text('Completed Lessons'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Completed Lessons'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Quiz Scores'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Quiz Scores'), findsOneWidget);
+      expect(find.text('4/4 (100%)'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Achievements'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Achievements'), findsOneWidget);
+    });
   });
 }

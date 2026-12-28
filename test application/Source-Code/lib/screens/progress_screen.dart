@@ -96,6 +96,13 @@ class _ProgressScreenState extends State<ProgressScreen> {
     final todayTotal = appState.todaysDailySet.exercises.length;
     final convDone = appState.completedConversationsCount;
     final convTotal = appState.conversationLessons.length;
+    final learnerName = appState.currentUser?.fullName.trim().isNotEmpty == true
+        ? appState.currentUser!.fullName
+        : 'Your';
+    final quizAttempts = allAttempts
+        .where((a) => a.mode == PracticeMode.quiz)
+        .take(4)
+        .toList();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
@@ -148,7 +155,9 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Overall Progress',
+                      learnerName == 'Your'
+                          ? 'Your Dashboard'
+                          : "$learnerName's Dashboard",
                       style: theme.textTheme.titleMedium?.copyWith(
                         color: colorScheme.onPrimary,
                         fontWeight: FontWeight.w800,
@@ -156,7 +165,7 @@ class _ProgressScreenState extends State<ProgressScreen> {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'Level ${appState.playerLevel} · ${appState.playerRankTitle}',
+                      'Overall Progress · Level ${appState.playerLevel} (${appState.playerRankTitle})',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: colorScheme.onPrimary.withAlpha(232),
                         fontWeight: FontWeight.w600,
@@ -255,6 +264,166 @@ class _ProgressScreenState extends State<ProgressScreen> {
           ],
         ),
         const SizedBox(height: 20),
+
+        // 2b. Completed Lessons & Quiz Scores
+        Text(
+          'Completed Lessons',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: colorScheme.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: colorScheme.outlineVariant.withAlpha(140),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Pronoun Topics Practiced',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  Text(
+                    '${appState.topicsPracticedCount}/${appState.topics.length}',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              for (final topic in appState.topics.take(5)) ...[
+                Builder(
+                  builder: (context) {
+                    final mastery = appState.masteryForTopic(topic.id);
+                    final pct = (mastery * 100).round();
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                topic.title,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              Text(
+                                '$pct%',
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: pct >= 70
+                                      ? successColor
+                                      : colorScheme.onSurfaceVariant,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(4),
+                            child: LinearProgressIndicator(
+                              value: mastery.clamp(0.0, 1.0),
+                              minHeight: 5,
+                              backgroundColor:
+                                  colorScheme.surfaceContainerHighest,
+                              color: pct >= 70
+                                  ? successColor
+                                  : colorScheme.primary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        Text(
+          'Quiz Scores',
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (quizAttempts.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: colorScheme.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: colorScheme.outlineVariant.withAlpha(130),
+              ),
+            ),
+            child: Text(
+              'No quizzes completed yet. Take an Interactive Quiz to see your scores here.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+              ),
+            ),
+          )
+        else
+          for (final quiz in quizAttempts) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(
+                color: colorScheme.surface,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: colorScheme.outlineVariant.withAlpha(130),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.quiz_outlined,
+                    size: 18,
+                    color: colorScheme.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      quiz.topicTitle,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    '${quiz.score}/${quiz.totalQuestions} (${quiz.percentage}%)',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: quiz.percentage >= 70
+                          ? successColor
+                          : colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        const SizedBox(height: 16),
 
         // 3. Weekly Activity Bar Chart
         WeeklyActivityChart(
