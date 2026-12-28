@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
+import 'package:proniva/data/beginner_mode_data.dart';
 import 'package:proniva/data/daily_challenges_data.dart';
 import 'package:proniva/data/fill_in_blank_data.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
 import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
 import 'package:proniva/data/situation_conversations_data.dart';
+import 'package:proniva/screens/beginner_mode_screen.dart';
 import 'package:proniva/screens/daily_practice_screen.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
 import 'package:proniva/screens/interactive_quiz_screen.dart';
@@ -1475,6 +1477,40 @@ void main() {
       await tester.tap(find.text('Please send them to Priya or me.'));
       await tester.pumpAndSettle();
       expect(find.text('Natural reply!'), findsOneWidget);
+    });
+
+    testWidgets(
+        'BeginnerModeScreen renders simple grammar lessons, easy examples, and quick check',
+        (tester) async {
+      expect(kBeginnerLessons.length, 4);
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BeginnerModeScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Beginner Learning Mode'), findsOneWidget);
+      expect(find.text('Pronouns Made Simple'), findsOneWidget);
+      expect(find.text('Replacing Names (Doers)'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Quick Beginner Check'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Quick Beginner Check'), findsOneWidget);
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, -250));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kBeginnerQuickChecks.first.options[0]));
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Awesome!'));
+      expect(find.text('Awesome!'), findsOneWidget);
     });
   });
 }
