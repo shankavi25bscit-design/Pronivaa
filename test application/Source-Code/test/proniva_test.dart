@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
+import 'package:proniva/data/learning_module_data.dart';
+import 'package:proniva/screens/pronoun_learning_module_screen.dart';
 import 'package:proniva/services/auth_security.dart';
 import 'package:proniva/data/beginner_tutorial_data.dart';
 import 'package:proniva/data/conversations_data.dart';
@@ -1059,6 +1061,47 @@ void main() {
       // Lands on Proniva homepage after registration.
       expect(find.text('Welcome to Proniva'), findsOneWidget);
       expect(state.currentUser?.fullName, 'Alex Morgan');
+    });
+  });
+
+  group('Pronoun Learning Module', () {
+    test('provides 8 learning module units with definitions, explanations, and examples',
+        () {
+      expect(kLearningModuleUnits.length, 8);
+      for (final unit in kLearningModuleUnits) {
+        expect(unit.definition, isNotEmpty);
+        expect(unit.simpleExplanation, isNotEmpty);
+        expect(unit.keyPronouns, isNotEmpty);
+        expect(unit.examples.length, greaterThanOrEqualTo(2));
+      }
+    });
+
+    testWidgets(
+        'renders overview, filters units, and shows definitions and real-life examples',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PronounLearningModuleScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pronoun Learning Module'), findsOneWidget);
+      expect(find.text('What Is a Pronoun?'), findsOneWidget);
+      expect(find.text('All 8 Types'), findsOneWidget);
+
+      // Filter to Possessive Pronouns
+      await tester.tap(find.text('Possessive'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Possessive Pronouns'), findsOneWidget);
+      expect(find.text('Definition'), findsOneWidget);
+      expect(find.text('Simple Explanation'), findsOneWidget);
+      expect(find.text('Real-Life Examples'), findsOneWidget);
+      expect(find.text('At a Café'), findsOneWidget);
     });
   });
 }

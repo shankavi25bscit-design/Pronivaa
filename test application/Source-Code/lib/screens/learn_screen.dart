@@ -5,6 +5,7 @@ import '../state/app_state.dart';
 import '../widgets/topic_card.dart';
 import 'beginner_tutorial_screen.dart';
 import 'conversations_screen.dart';
+import 'pronoun_learning_module_screen.dart';
 import 'topic_detail_screen.dart';
 
 /// Searchable and filterable library of all pronoun lessons.
@@ -99,6 +100,52 @@ class _LearnScreenState extends State<LearnScreen> {
                 const SizedBox(width: 8),
               ],
             ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Material(
+            color: colorScheme.tertiaryContainer.withAlpha(170),
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PronounLearningModuleScreen(
+                      appState: widget.appState,
+                    ),
+                  ),
+                );
+              },
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.library_books_rounded,
+                      color: colorScheme.onTertiaryContainer,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Pronoun Learning Module (Definitions & Examples)',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: colorScheme.onTertiaryContainer,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: colorScheme.onTertiaryContainer,
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
         Padding(
