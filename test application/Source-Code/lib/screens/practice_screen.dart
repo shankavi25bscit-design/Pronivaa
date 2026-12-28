@@ -8,6 +8,7 @@ import '../widgets/topic_card.dart';
 import 'activity_session_screen.dart';
 import 'daily_practice_screen.dart';
 import 'fill_in_blank_screen.dart';
+import 'final_assessment_screen.dart';
 import 'interactive_quiz_screen.dart';
 import 'pronoun_game_screen.dart';
 import 'recommendations_screen.dart';
@@ -69,6 +70,14 @@ class _PracticeScreenState extends State<PracticeScreen> {
     );
   }
 
+  void _openFinalAssessment(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FinalAssessmentScreen(appState: widget.appState),
+      ),
+    );
+  }
+
   void _openDailyPractice(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -117,6 +126,61 @@ class _PracticeScreenState extends State<PracticeScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
       children: [
+        const SizedBox(height: 14),
+        Material(
+          color: colorScheme.primaryContainer.withAlpha(155),
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _openFinalAssessment(context),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: colorScheme.primary.withAlpha(110),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: colorScheme.primary,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Icon(
+                      Icons.workspace_premium_rounded,
+                      color: colorScheme.onPrimary,
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Final Pronoun Assessment',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'All 8 pronoun types · Automatic scoring & feedback',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 14),
         Material(
           color: colorScheme.surface,

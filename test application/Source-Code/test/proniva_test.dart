@@ -17,6 +17,7 @@ import 'package:proniva/screens/bookmarks_screen.dart';
 import 'package:proniva/screens/daily_practice_screen.dart';
 import 'package:proniva/models/gamification_reward.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
+import 'package:proniva/screens/final_assessment_screen.dart';
 import 'package:proniva/screens/gamification_hub_screen.dart';
 import 'package:proniva/screens/interactive_quiz_screen.dart';
 import 'package:proniva/screens/performance_report_screen.dart';
@@ -1945,6 +1946,54 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Start'), findsWidgets);
+    });
+
+    testWidgets(
+        'FinalAssessmentScreen covers all 8 pronoun types with automatic scoring and performance feedback',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FinalAssessmentScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Final Assessment'), findsOneWidget);
+      expect(find.text('Question 1 of 8'), findsOneWidget);
+
+      // Answer all 8 questions (pick the correct answer on each)
+      for (var i = 0; i < state.topics.length; i++) {
+        final q = state.topics[i].questions.first;
+        final correctText = q.options[q.correctIndex];
+        await tester.scrollUntilVisible(
+          find.text(correctText),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text(correctText));
+        await tester.pumpAndSettle();
+
+        final nextLabel =
+            i < state.topics.length - 1 ? 'Next Question' : 'Submit Final Assessment';
+        await tester.scrollUntilVisible(
+          find.text(nextLabel),
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.tap(find.text(nextLabel));
+        await tester.pumpAndSettle();
+      }
+
+      expect(find.text('Final Assessment Results'), findsOneWidget);
+      expect(find.text('Pronoun Master'), findsOneWidget);
+      expect(find.text('Score: 8 / 8 (100%)'), findsOneWidget);
+      expect(find.text('Performance Feedback by Pronoun Type'), findsOneWidget);
+      expect(state.attempts.length, 1);
+      expect(state.attempts.first.topicId, 'final-assessment');
+      expect(state.attempts.first.score, 8);
     });
   });
 }
