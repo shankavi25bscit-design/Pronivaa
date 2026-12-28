@@ -35,6 +35,7 @@ class AppState extends ChangeNotifier {
   Map<String, List<String>> _dailyCompletions = {};
   List<GameScoreRecord> _gameScores = [];
   Set<String> _completedConversations = {};
+  Set<String> _bookmarkedTopicIds = {};
   AppSettings _settings = const AppSettings();
   List<AuthUser> _users = [];
   AuthUser? _currentUser;
@@ -58,6 +59,15 @@ class AppState extends ChangeNotifier {
   List<GameScoreRecord> get gameScores => List.unmodifiable(_gameScores);
 
   AppSettings get settings => _settings;
+
+  Set<String> get bookmarkedTopicIds => Set.unmodifiable(_bookmarkedTopicIds);
+
+  bool isTopicBookmarked(String topicId) =>
+      _bookmarkedTopicIds.contains(topicId);
+
+  List<PronounTopic> get bookmarkedTopics => _topics
+      .where((t) => _bookmarkedTopicIds.contains(t.id))
+      .toList();
 
   AuthUser? get currentUser => _currentUser;
 
@@ -103,6 +113,7 @@ class AppState extends ChangeNotifier {
     final loadedConversations = await _storage.loadCompletedConversations();
     final loadedUsers = List<AuthUser>.of(await _storage.loadUsers());
     final activeEmail = await _storage.loadCurrentUserEmail();
+    final loadedBookmarks = await _storage.loadBookmarkedTopicIds();
 
     loadedAttempts.sort((a, b) => b.completedAt.compareTo(a.completedAt));
     loadedScores.sort((a, b) => b.playedAt.compareTo(a.playedAt));
@@ -112,6 +123,7 @@ class AppState extends ChangeNotifier {
     _gameScores = loadedScores;
     _completedConversations = loadedConversations.toSet();
     _users = loadedUsers;
+    _bookmarkedTopicIds = loadedBookmarks.toSet();
     if (activeEmail != null && activeEmail.isNotEmpty) {
       for (final user in _users) {
         if (user.email == activeEmail) {
@@ -758,6 +770,16 @@ class AppState extends ChangeNotifier {
     _isGuestMode = false;
     _selectedTabIndex = 0;
     await _storage.saveCurrentUserEmail(null);
+    notifyListeners();
+  }
+
+  Future<void> toggleBookmark(String topicId) async {
+    if (_bookmarkedTopicIds.contains(topicId)) {
+      _bookmarkedTopicIds.remove(topicId);
+    } else {
+      _bookmarkedTopicIds.add(topicId);
+    }
+    await _storage.saveBookmarkedTopicIds(_bookmarkedTopicIds.toList());
     notifyListeners();
   }
 }

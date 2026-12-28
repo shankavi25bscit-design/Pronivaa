@@ -6,6 +6,7 @@ import '../widgets/topic_card.dart';
 import 'advanced_mode_screen.dart';
 import 'beginner_mode_screen.dart';
 import 'beginner_tutorial_screen.dart';
+import 'bookmarks_screen.dart';
 import 'conversations_screen.dart';
 import 'pronoun_learning_module_screen.dart';
 import 'topic_detail_screen.dart';
@@ -325,6 +326,46 @@ class _LearnScreenState extends State<LearnScreen> {
                       Icons.chevron_right_rounded,
                       color: colorScheme.onSecondaryContainer,
                     ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+          child: Material(
+            color: colorScheme.surfaceContainerHighest.withAlpha(150),
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => BookmarksScreen(appState: widget.appState),
+                  ),
+                );
+              },
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.bookmark_rounded,
+                      color: colorScheme.primary,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Saved & Difficult Topics (${widget.appState.bookmarkedTopicIds.length})',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right_rounded),
                   ],
                 ),
               ),

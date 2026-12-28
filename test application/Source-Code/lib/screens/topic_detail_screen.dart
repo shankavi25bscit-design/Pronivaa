@@ -41,6 +41,22 @@ class TopicDetailScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(topic.title),
+        actions: [
+          ListenableBuilder(
+            listenable: appState,
+            builder: (context, _) {
+              final saved = appState.isTopicBookmarked(topic.id);
+              return IconButton(
+                tooltip: saved ? 'Remove bookmark' : 'Bookmark lesson',
+                icon: Icon(
+                  saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded,
+                  color: saved ? colorScheme.primary : null,
+                ),
+                onPressed: () => appState.toggleBookmark(topic.id),
+              );
+            },
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),

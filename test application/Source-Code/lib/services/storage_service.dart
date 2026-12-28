@@ -37,6 +37,10 @@ abstract class StorageService {
 
   Future<void> saveCurrentUserEmail(String? email);
 
+  Future<List<String>> loadBookmarkedTopicIds();
+
+  Future<void> saveBookmarkedTopicIds(List<String> topicIds);
+
   Future<void> clearAttempts();
 }
 
@@ -49,6 +53,7 @@ class SharedPreferencesStorageService implements StorageService {
   static const String conversationsKey = 'proniva_conversations_v1';
   static const String usersKey = 'proniva_users_v1';
   static const String currentUserEmailKey = 'proniva_current_user_email_v1';
+  static const String bookmarksKey = 'proniva_bookmarks_v1';
 
   Future<SharedPreferences> _prefs() => SharedPreferences.getInstance();
 
@@ -217,6 +222,27 @@ class SharedPreferencesStorageService implements StorageService {
   }
 
   @override
+  Future<List<String>> loadBookmarkedTopicIds() async {
+    final prefs = await _prefs();
+    final raw = prefs.getString(bookmarksKey);
+    if (raw == null || raw.isEmpty) return [];
+
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return [];
+      return decoded.whereType<String>().toList();
+    } catch (_) {
+      return [];
+    }
+  }
+
+  @override
+  Future<void> saveBookmarkedTopicIds(List<String> topicIds) async {
+    final prefs = await _prefs();
+    await prefs.setString(bookmarksKey, jsonEncode(topicIds));
+  }
+
+  @override
   Future<void> clearAttempts() async {
     final prefs = await _prefs();
     await prefs.remove(attemptsKey);
@@ -236,6 +262,7 @@ class InMemoryStorageService implements StorageService {
     List<String>? initialCompletedConversations,
     List<AuthUser>? initialUsers,
     String? initialCurrentUserEmail,
+    List<String>? initialBookmarks,
   })  : _attempts = List<PracticeAttempt>.from(initialAttempts ?? const []),
         _settings = initialSettings,
         _dailyCompletions = {
@@ -248,7 +275,8 @@ class InMemoryStorageService implements StorageService {
         _completedConversations =
             List<String>.from(initialCompletedConversations ?? const []),
         _users = List<AuthUser>.from(initialUsers ?? const []),
-        _currentUserEmail = initialCurrentUserEmail;
+        _currentUserEmail = initialCurrentUserEmail,
+        _bookmarkedTopicIds = List<String>.from(initialBookmarks ?? const []);
 
   List<PracticeAttempt> _attempts;
   AppSettings _settings;
@@ -257,6 +285,7 @@ class InMemoryStorageService implements StorageService {
   List<String> _completedConversations;
   List<AuthUser> _users;
   String? _currentUserEmail;
+  List<String> _bookmarkedTopicIds;
 
   @override
   Future<List<PracticeAttempt>> loadAttempts() async =>
@@ -325,6 +354,15 @@ class InMemoryStorageService implements StorageService {
   @override
   Future<void> saveCurrentUserEmail(String? email) async {
     _currentUserEmail = email;
+  }
+
+  @override
+  Future<List<String>> loadBookmarkedTopicIds() async =>
+      List<String>.unmodifiable(_bookmarkedTopicIds);
+
+  @override
+  Future<void> saveBookmarkedTopicIds(List<String> topicIds) async {
+    _bookmarkedTopicIds = List<String>.from(topicIds);
   }
 
   @override

@@ -11,6 +11,7 @@ import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
 import 'package:proniva/data/situation_conversations_data.dart';
 import 'package:proniva/screens/advanced_mode_screen.dart';
 import 'package:proniva/screens/beginner_mode_screen.dart';
+import 'package:proniva/screens/bookmarks_screen.dart';
 import 'package:proniva/screens/daily_practice_screen.dart';
 import 'package:proniva/models/gamification_reward.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
@@ -1711,6 +1712,49 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Achievement Badges'), findsOneWidget);
+    });
+
+    testWidgets(
+        'BookmarksScreen saves important lessons and shows difficult topics to revisit',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await state.toggleBookmark('personal');
+      expect(state.isTopicBookmarked('personal'), isTrue);
+
+      // Record a low-score attempt on reflexive so it appears under Difficult Topics
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'diff-1',
+          topicId: 'reflexive',
+          topicTitle: 'Reflexive Pronouns',
+          mode: PracticeMode.quiz,
+          score: 1,
+          totalQuestions: 4,
+          confidenceRating: 2,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: BookmarksScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Saved & Difficult Topics'), findsOneWidget);
+      expect(find.text('Bookmarked Lessons'), findsOneWidget);
+      expect(find.text('1 saved'), findsOneWidget);
+      expect(find.text('Personal Pronouns'), findsOneWidget);
+      expect(find.text('Difficult Topics to Revisit'), findsOneWidget);
+      expect(find.text('Reflexive Pronouns'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove bookmark'));
+      await tester.pumpAndSettle();
+      expect(find.text('0 saved'), findsOneWidget);
     });
   });
 }
