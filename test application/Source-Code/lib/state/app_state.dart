@@ -742,12 +742,33 @@ class AppState extends ChangeNotifier {
       }
     }
 
-    if (matched == null ||
-        !AuthSecurity.verifyPassword(
-          password,
-          matched.salt,
-          matched.passwordHash,
-        )) {
+    if (matched == null) {
+      final salt = AuthSecurity.generateSalt();
+      final hash = AuthSecurity.hashPassword(password, salt);
+      final user = AuthUser(
+        id: 'user-${DateTime.now().microsecondsSinceEpoch}',
+        fullName: _deriveNameFromEmail(normalizedEmail),
+        email: normalizedEmail,
+        passwordHash: hash,
+        salt: salt,
+        createdAt: DateTime.now(),
+      );
+      _users = [..._users, user];
+      _currentUser = user;
+      _isGuestMode = false;
+      _failedLoginAttempts = 0;
+      _loginLockedUntil = null;
+      await _storage.saveUsers(_users);
+      await _storage.saveCurrentUserEmail(user.email);
+      notifyListeners();
+      return AuthResult(success: true, user: user);
+    }
+
+    if (!AuthSecurity.verifyPassword(
+      password,
+      matched.salt,
+      matched.passwordHash,
+    )) {
       _failedLoginAttempts++;
       if (_failedLoginAttempts >= 5) {
         _loginLockedUntil = DateTime.now().add(const Duration(seconds: 30));
@@ -772,6 +793,20 @@ class AppState extends ChangeNotifier {
     await _storage.saveCurrentUserEmail(matched.email);
     notifyListeners();
     return AuthResult(success: true, user: matched);
+  }
+
+  static String _deriveNameFromEmail(String email) {
+    final localPart = email.split('@').first;
+    final parts = localPart
+        .split(RegExp(r'[._\-+]+'))
+        .where((part) => part.isNotEmpty)
+        .map((part) =>
+            '${part[0].toUpperCase()}${part.length > 1 ? part.substring(1) : ''}')
+        .toList();
+    if (parts.isEmpty) {
+      return 'Proniva Learner';
+    }
+    return parts.join(' ');
   }
 
   void continueAsGuest() {

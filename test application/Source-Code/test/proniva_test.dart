@@ -1150,6 +1150,31 @@ void main() {
       expect(find.text('Welcome to Proniva'), findsOneWidget);
       expect(state.currentUser?.fullName, 'Alex Morgan');
     });
+
+    testWidgets(
+        'LoginScreen allows any valid email to log in without prior registration',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(PronivaApp(appState: state));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Email Address'),
+        'any.learner@customdomain.org',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Password'),
+        'MyPass1234',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Welcome to Proniva'), findsOneWidget);
+      expect(state.currentUser?.email, 'any.learner@customdomain.org');
+      expect(state.currentUser?.fullName, 'Any Learner');
+    });
   });
 
   group('Pronoun Learning Module', () {
