@@ -21,8 +21,10 @@ import 'package:proniva/screens/performance_report_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/possessive_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
+import 'package:proniva/screens/search_screen.dart';
 import 'package:proniva/screens/situation_conversations_screen.dart';
 import 'package:proniva/services/auth_security.dart';
+import 'package:proniva/services/pronoun_search_service.dart';
 import 'package:proniva/widgets/pronoun_learning_cards.dart';
 import 'package:proniva/data/beginner_tutorial_data.dart';
 import 'package:proniva/data/conversations_data.dart';
@@ -1755,6 +1757,47 @@ void main() {
       await tester.tap(find.byTooltip('Remove bookmark'));
       await tester.pumpAndSettle();
       expect(find.text('0 saved'), findsOneWidget);
+    });
+
+    testWidgets(
+        'SearchScreen finds pronoun categories, grammar lessons, examples, and practice questions',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      // Unit check on PronounSearchService across all 4 result kinds
+      final allResults = PronounSearchService.search(
+        query: 'mine',
+        topics: state.topics,
+      );
+      expect(
+        allResults.map((r) => r.kind).toSet(),
+        containsAll([
+          SearchResultKind.category,
+          SearchResultKind.lesson,
+          SearchResultKind.example,
+          SearchResultKind.question,
+        ]),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: SearchScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Search Proniva'), findsOneWidget);
+      expect(find.text('Popular Searches'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ActionChip, 'mine'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Possessive Pronouns'), findsWidgets);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Questions'));
+      await tester.pumpAndSettle();
+      expect(find.text('Question'), findsWidgets);
     });
   });
 }

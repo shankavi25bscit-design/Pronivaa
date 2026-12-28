@@ -5,6 +5,7 @@ import 'home_screen.dart';
 import 'learn_screen.dart';
 import 'practice_screen.dart';
 import 'progress_screen.dart';
+import 'search_screen.dart';
 
 /// Main scaffold hosting the 4-tab NavigationBar and quick appearance settings.
 class AppShell extends StatelessWidget {
@@ -198,6 +199,17 @@ class AppShell extends StatelessWidget {
               ],
             ),
             actions: [
+              IconButton(
+                tooltip: 'Search lessons, examples & questions',
+                icon: const Icon(Icons.search_rounded),
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => SearchScreen(appState: appState),
+                    ),
+                  );
+                },
+              ),
               IconButton(
                 tooltip: 'Display & accessibility settings',
                 icon: const Icon(Icons.tune_rounded),
