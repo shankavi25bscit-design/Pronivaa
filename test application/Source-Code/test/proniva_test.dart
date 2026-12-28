@@ -483,11 +483,21 @@ void main() {
       await tester.tap(find.text('Learn'));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Personal Pronouns'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Personal Pronouns'), findsOneWidget);
       await tester.tap(find.text('Personal Pronouns'));
       await tester.pumpAndSettle();
 
       expect(find.text('Common Words'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Everyday Examples'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Everyday Examples'), findsOneWidget);
     });
 
@@ -502,6 +512,13 @@ void main() {
       await tester.tap(find.text('Practice'));
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Record Practice'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.drag(find.byType(ListView).last, const Offset(0, -140));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Record Practice'));
       await tester.pumpAndSettle();
 
@@ -512,6 +529,11 @@ void main() {
       await tester.pump();
       expect(find.textContaining('Detected:'), findsOneWidget);
 
+      await tester.scrollUntilVisible(
+        find.text('Save Practice Session'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Save Practice Session'));
       await tester.pumpAndSettle();
       expect(find.text('Practice Saved!'), findsOneWidget);
@@ -519,6 +541,14 @@ void main() {
       await tester.tap(find.text('View Progress'));
       await tester.pumpAndSettle();
       expect(find.text('Your Progress'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('"Maya and I finished the project together."'),
+        250,
+        scrollable: find.descendant(
+          of: find.byType(ProgressScreen),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
       expect(
         find.text('"Maya and I finished the project together."'),
         findsOneWidget,
@@ -542,6 +572,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.drag(find.byType(ListView).last, const Offset(0, -140));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Start Topic Quiz'));
       await tester.pumpAndSettle();
 
@@ -630,12 +662,19 @@ void main() {
       await tester.scrollUntilVisible(
         find.text(correctOption),
         200,
-        scrollable: find.byType(Scrollable).last,
+        scrollable: find.byType(Scrollable).first,
       );
+      await tester.ensureVisible(find.text(correctOption));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(correctOption));
       await tester.pumpAndSettle();
 
       expect(find.text('Spot on!'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('1/3 done'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('1/3 done'), findsOneWidget);
       expect(state.attempts.length, 1);
       expect(state.attempts.first.mode, PracticeMode.dailyExercise);
@@ -716,9 +755,16 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.ensureVisible(find.text('mine').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('mine').last);
       await tester.pumpAndSettle();
 
+      await tester.scrollUntilVisible(
+        find.text('Tutorial Complete! (3/3)'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
       expect(find.text('Tutorial Complete! (3/3)'), findsOneWidget);
       expect(state.settings.hasCompletedTutorial, isTrue);
     });
@@ -755,6 +801,8 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).last,
       );
+      await tester.drag(find.byType(ListView).last, const Offset(0, -140));
+      await tester.pumpAndSettle();
       await tester.tap(find.text(correctReply));
       await tester.pumpAndSettle();
 
@@ -795,8 +843,18 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('Overall Progress'), findsOneWidget);
+      expect(find.text('Your Dashboard'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Last 7 Days'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Last 7 Days'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Learning Milestones'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Learning Milestones'), findsOneWidget);
 
       await tester.scrollUntilVisible(
