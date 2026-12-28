@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
+import 'package:proniva/data/fill_in_blank_data.dart';
 import 'package:proniva/data/learning_module_data.dart';
 import 'package:proniva/data/personal_pronoun_lessons_data.dart';
 import 'package:proniva/data/possessive_pronoun_lessons_data.dart';
+import 'package:proniva/screens/fill_in_blank_screen.dart';
 import 'package:proniva/screens/interactive_quiz_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/possessive_pronoun_lesson_screen.dart';
@@ -1327,6 +1329,73 @@ void main() {
       expect(find.text('Score: 1 / 2 (50%)'), findsOneWidget);
       expect(state.attempts.length, 1);
       expect(state.attempts.first.score, 1);
+    });
+
+    testWidgets(
+        'FillInBlankScreen fills blanks via word bank, validates answer, and records score',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: FillInBlankScreen(
+            appState: state,
+            items: kFillInBlankItems.take(2).toList(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Fill in the Blank'), findsOneWidget);
+      expect(find.text('Sentence 1 of 2'), findsOneWidget);
+      expect(find.text('Score: 0/2'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'I'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Check Answer'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Check Answer'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Spot on! "I"'), findsOneWidget);
+      expect(find.text('Score: 1/2'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Next Sentence'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Next Sentence'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(ChoiceChip, 'me'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Check Answer'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Check Answer'));
+      await tester.pumpAndSettle();
+
+      await tester.scrollUntilVisible(
+        find.text('Finish Exercise'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Finish Exercise'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Exercise Complete!'), findsOneWidget);
+      expect(find.text('Score: 2 / 2 (100%)'), findsOneWidget);
+      expect(state.attempts.length, 1);
+      expect(state.attempts.first.score, 2);
     });
   });
 }

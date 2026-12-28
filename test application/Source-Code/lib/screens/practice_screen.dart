@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../widgets/topic_card.dart';
 import 'activity_session_screen.dart';
 import 'daily_practice_screen.dart';
+import 'fill_in_blank_screen.dart';
 import 'interactive_quiz_screen.dart';
 import 'pronoun_game_screen.dart';
 import 'recommendations_screen.dart';
@@ -56,6 +57,14 @@ class _PracticeScreenState extends State<PracticeScreen> {
           appState: widget.appState,
           questionCount: _mixedQuestionCount,
         ),
+      ),
+    );
+  }
+
+  void _openFillInBlank(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => FillInBlankScreen(appState: widget.appState),
       ),
     );
   }
@@ -150,6 +159,61 @@ class _PracticeScreenState extends State<PracticeScreen> {
                         ),
                         Text(
                           'Instant feedback, automatic scoring & review',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Material(
+          color: colorScheme.surface,
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () => _openFillInBlank(context),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: colorScheme.outlineVariant.withAlpha(140),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF7C3AED).withAlpha(28),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.edit_attributes_rounded,
+                      color: Color(0xFF7C3AED),
+                      size: 20,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Fill-in-the-Blank Exercise',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Practice choosing the right pronoun in context',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colorScheme.onSurfaceVariant,
                           ),
