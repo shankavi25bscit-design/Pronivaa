@@ -12,7 +12,9 @@ import 'package:proniva/data/situation_conversations_data.dart';
 import 'package:proniva/screens/advanced_mode_screen.dart';
 import 'package:proniva/screens/beginner_mode_screen.dart';
 import 'package:proniva/screens/daily_practice_screen.dart';
+import 'package:proniva/models/gamification_reward.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
+import 'package:proniva/screens/gamification_hub_screen.dart';
 import 'package:proniva/screens/interactive_quiz_screen.dart';
 import 'package:proniva/screens/performance_report_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
@@ -1660,6 +1662,55 @@ void main() {
       );
       expect(find.text('Activity Breakdown'), findsOneWidget);
       expect(find.text('75% avg'), findsOneWidget);
+    });
+
+    testWidgets(
+        'GamificationHubScreen displays points, learning streak, badges, and unlockable rewards',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'gam-1',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns',
+          mode: PracticeMode.quiz,
+          score: 4,
+          totalQuestions: 4,
+          confidenceRating: 5,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      final pts = GamificationCalculator.totalPoints(
+        gameXp: state.totalGameXp,
+        attemptCount: state.attempts.length,
+        conversationCount: state.completedConversationsCount,
+        unlockedBadges: state.unlockedAchievementsCount,
+      );
+      expect(pts, greaterThanOrEqualTo(75));
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GamificationHubScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Points, Badges & Rewards'), findsOneWidget);
+      expect(find.text('$pts pts'), findsOneWidget);
+      expect(find.text('Learning Streak'), findsOneWidget);
+      expect(find.text('Unlockable Rewards'), findsOneWidget);
+      expect(find.text('First Steps Ribbon'), findsOneWidget);
+      expect(find.text('Unlocked'), findsWidgets);
+
+      await tester.scrollUntilVisible(
+        find.text('Achievement Badges'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Achievement Badges'), findsOneWidget);
     });
   });
 }

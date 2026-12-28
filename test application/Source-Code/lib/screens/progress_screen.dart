@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/achievement_badge_card.dart';
 import '../widgets/stat_summary_card.dart';
 import '../widgets/weekly_activity_chart.dart';
+import 'gamification_hub_screen.dart';
 import 'performance_report_screen.dart';
 
 /// Comprehensive progress tracking dashboard monitoring mastery, weekly
@@ -309,6 +310,56 @@ class _ProgressScreenState extends State<ProgressScreen> {
                   Icon(
                     Icons.chevron_right_rounded,
                     color: colorScheme.onPrimaryContainer,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Material(
+          color: const Color(0xFFD97706).withAlpha(isDark ? 36 : 22),
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => GamificationHubScreen(appState: appState),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.emoji_events_rounded,
+                    color: Color(0xFFD97706),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Points, Badges & Rewards',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Track learning streaks, XP level & unlockable rewards',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: Color(0xFFD97706),
                   ),
                 ],
               ),
