@@ -6,6 +6,7 @@ import '../models/pronoun_topic.dart';
 import '../state/app_state.dart';
 import '../widgets/pronoun_learning_cards.dart';
 import '../widgets/topic_card.dart';
+import 'personal_pronoun_lesson_screen.dart';
 import 'topic_detail_screen.dart';
 
 /// Interactive Pronoun Learning Module presenting plain-language explanations,
@@ -168,8 +169,13 @@ class _PronounLearningModuleScreenState
             const SizedBox(height: 10),
             PersonalPronounLearningCard(
               onTap: () {
-                final topic = _findTopic('personal');
-                if (topic != null) _openTopic(context, topic);
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PersonalPronounLessonScreen(
+                      appState: widget.appState,
+                    ),
+                  ),
+                );
               },
             ),
             const SizedBox(height: 12),

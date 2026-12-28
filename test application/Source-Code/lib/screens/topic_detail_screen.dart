@@ -6,6 +6,7 @@ import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../widgets/topic_card.dart';
 import 'activity_session_screen.dart';
+import 'personal_pronoun_lesson_screen.dart';
 
 /// Displays plain-language explanation, key rules, pronoun chips, and everyday examples.
 class TopicDetailScreen extends StatelessWidget {
@@ -100,6 +101,61 @@ class TopicDetailScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 22),
+          if (topic.id == 'personal') ...[
+            Material(
+              color: colorScheme.secondaryContainer.withAlpha(150),
+              borderRadius: BorderRadius.circular(18),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PersonalPronounLessonScreen(
+                        appState: appState,
+                      ),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.compare_arrows_rounded,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Subject & Object Pronoun Lessons',
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'Compare I vs me, he vs him, plus 5 practice questions',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: colorScheme.onSecondaryContainer,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 22),
+          ],
           Text(
             'Common Words',
             style: theme.textTheme.titleMedium?.copyWith(

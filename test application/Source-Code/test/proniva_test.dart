@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:proniva/app.dart';
 import 'package:proniva/data/learning_module_data.dart';
+import 'package:proniva/data/personal_pronoun_lessons_data.dart';
+import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
 import 'package:proniva/services/auth_security.dart';
 import 'package:proniva/widgets/pronoun_learning_cards.dart';
@@ -1136,6 +1138,52 @@ void main() {
       );
       expect(find.text('Near vs Far'), findsOneWidget);
       expect(find.text('Clause Connectors'), findsOneWidget);
+    });
+
+    testWidgets(
+        'PersonalPronounLessonScreen shows subject/object guide, examples, and interactive practice',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PersonalPronounLessonScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Personal Pronoun Lessons'), findsOneWidget);
+      expect(find.text('Subject & Object Pronouns'), findsOneWidget);
+      expect(find.text('Subject vs Object Guide'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Practice Questions'),
+        250,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Practice Questions'), findsOneWidget);
+
+      // Answer first question ("I")
+      final q1Choice = find.widgetWithText(
+        ChoiceChip,
+        kPersonalPronounQuestions.first.options[1],
+      ).first;
+      await tester.scrollUntilVisible(
+        q1Choice,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(q1Choice);
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('Correct!'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('1/5 answered · 1 correct'),
+        -200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('1/5 answered · 1 correct'), findsOneWidget);
     });
   });
 }
