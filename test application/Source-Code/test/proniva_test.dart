@@ -14,6 +14,7 @@ import 'package:proniva/screens/beginner_mode_screen.dart';
 import 'package:proniva/screens/daily_practice_screen.dart';
 import 'package:proniva/screens/fill_in_blank_screen.dart';
 import 'package:proniva/screens/interactive_quiz_screen.dart';
+import 'package:proniva/screens/performance_report_screen.dart';
 import 'package:proniva/screens/personal_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/possessive_pronoun_lesson_screen.dart';
 import 'package:proniva/screens/pronoun_learning_module_screen.dart';
@@ -1612,6 +1613,53 @@ void main() {
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.text('Achievements'), findsOneWidget);
+    });
+
+    testWidgets(
+        'PerformanceReportScreen displays visual charts and activity breakdown report',
+        (tester) async {
+      final state = AppState(storageService: InMemoryStorageService());
+      await state.initialize();
+      await state.recordAttempt(
+        PracticeAttempt(
+          id: 'rep-1',
+          topicId: 'personal',
+          topicTitle: 'Personal Pronouns',
+          mode: PracticeMode.quiz,
+          score: 3,
+          totalQuestions: 4,
+          confidenceRating: 4,
+          practiceNote: '',
+          completedAt: DateTime.now(),
+        ),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: PerformanceReportScreen(appState: state),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Performance Report'), findsOneWidget);
+      expect(find.text('Performance Summary'), findsOneWidget);
+      expect(find.text('Last 7 Days'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('Pronoun Mastery Chart'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Pronoun Mastery Chart'), findsOneWidget);
+      expect(find.text('75%'), findsWidgets);
+
+      await tester.scrollUntilVisible(
+        find.text('Activity Breakdown'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Activity Breakdown'), findsOneWidget);
+      expect(find.text('75% avg'), findsOneWidget);
     });
   });
 }

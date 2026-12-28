@@ -6,6 +6,7 @@ import '../theme/app_theme.dart';
 import '../widgets/achievement_badge_card.dart';
 import '../widgets/stat_summary_card.dart';
 import '../widgets/weekly_activity_chart.dart';
+import 'performance_report_screen.dart';
 
 /// Comprehensive progress tracking dashboard monitoring mastery, weekly
 /// consistency, unlocked achievement badges, module milestones, and history.
@@ -262,6 +263,57 @@ class _ProgressScreenState extends State<ProgressScreen> {
               ),
             ),
           ],
+        ),
+        const SizedBox(height: 14),
+        Material(
+          color: colorScheme.primaryContainer.withAlpha(155),
+          borderRadius: BorderRadius.circular(18),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => PerformanceReportScreen(appState: appState),
+                ),
+              );
+            },
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.bar_chart_rounded,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'View Performance Report & Charts',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: colorScheme.onPrimaryContainer,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          'Weekly trends, topic mastery chart & mode breakdown',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colorScheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: colorScheme.onPrimaryContainer,
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
         const SizedBox(height: 20),
 
